@@ -39,10 +39,10 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 import statsmodels.api as sm
-from scipy.stats import chi2
+from scipy.stats import chi2, hypergeom
 from statsmodels.stats.multitest import multipletests
 
-from src.analysis import Z95, add_presidency, cell_means, within_cell_ols
+from src.analysis import Z95, add_presidency, cell_means, party_gap, within_cell_ols
 from src.config import (
     CAUCUS_PARTY,
     CORPUS_PATH,
@@ -2610,8 +2610,13 @@ def chamber_flip_data(
     return pd.concat(parts, ignore_index=True)
 
 
-def chamber_flip_did(data: pd.DataFrame, value: str) -> pd.DataFrame:
+def chamber_flip_did(
+    data: pd.DataFrame, value: str, cases: Sequence[str] | None = None
+) -> pd.DataFrame:
     """Difference-in-differences of ``value`` on `chamber_flip_data`.
+
+    ``cases`` (names as in ``case``) keeps only those cases, so the pooled
+    estimate covers that subset; None keeps every case in ``data``.
 
     Rows by ``kind``, all clustered by member:
 
@@ -2623,6 +2628,11 @@ def chamber_flip_did(data: pd.DataFrame, value: str) -> pd.DataFrame:
     - ``pooled``: all cases stacked, member x case and case x post fixed
       effects, one ``post_treated`` coefficient.
     """
+    if cases is not None:
+        missing = set(cases) - set(data["case"])
+        if missing:
+            raise ValueError(f"cases not in the data: {sorted(missing)}")
+        data = data[data["case"].isin(list(cases))]
     by_case = within_cell_ols(
         data, value, ["post", "post_treated"], cell=("member_key",), by=("case",)
     )
@@ -3465,8 +3475,13 @@ LAW_MEASURE_PATTERN: re.Pattern = re.compile(r"^(?:HR|S|HJRES|SJRES)\d+$")
 #: concurring in or agreeing to the other chamber's amendments, conference
 #: reports, the Senate's vote on a joint resolution, veto overrides. A
 #: question that also matches FINAL_PASSAGE_EXCLUDE is a procedural motion.
+#: A motion to suspend the rules and pass (the House's fast track for measures
+#: with a two-thirds majority; the typo "Supend" included, A9). Defined once and
+#: used in FINAL_PASSAGE_PATTERN and SUSPENSION_PATTERN.
+SUSPENSION_RULE: str = r"sus?pend (?:the )?rules and pass\b"
+SUSPENSION_PATTERN: re.Pattern = re.compile(SUSPENSION_RULE, re.IGNORECASE)
 FINAL_PASSAGE_PATTERN: re.Pattern = re.compile(
-    r"^(?:on )?passage\b|sus?pend (?:the )?rules and pass\b|conference report$"
+    r"^(?:on )?passage\b|" + SUSPENSION_RULE + r"|conference report$"
     r"|\bconcur(?:ring)? in (?:the )?senate amendments?$"
     r"|\bagree(?:ing)? to (?:the )?senate amendments?$"
     r"|^on the joint resolution$|overrid|objections of the president",
@@ -4261,4 +4276,488 @@ def save_tables(tables: Mapping[Path, pd.DataFrame]) -> pd.DataFrame:
         table.to_csv(path, index=False)
     return pd.DataFrame(rows).assign(
         file=lambda f: f["path"].map(lambda p: Path(p).name)
+    )
+
+
+# =================================================================================
+# Notebook 11: checks of the thesis's findings (docs/decisions.md A12)
+# =================================================================================
+
+# --- 1. speeches and votes, step by step ---------------------------------------------
+
+#: The roll-call variants of the step comparison. The first two carry the names
+#: of `deepdive_rollcall_party_unity`'s variants, which they must reproduce.
+ROLLCALL_STEP_VARIANTS: tuple[str, ...] = (
+    "all roll calls",
+    "final passage only",
+    "final passage, without CRA",
+    "final passage, without suspension",
+)
+#: How many of the largest increases are compared with the White House steps.
+TOP_STEPS: int = 4
+
+
+def congress_start_year(congress: int) -> int:
+    """The year a Congress began (the 107th in 2001)."""
+    return congress_days(congress)[0].year
+
+
+def rollcall_variant_summary(party_votes: pd.DataFrame) -> pd.DataFrame:
+    """Roll calls and party-unity votes per Congress and chamber, per variant.
+
+    ``party_votes`` is `rollcall_party_votes` joined with the roll calls'
+    ``bill_number`` and ``vote_question``, plus ``cra`` from
+    `flag_rollcall_undo`. Variants (`ROLLCALL_STEP_VARIANTS`): all roll
+    calls; final passage (`is_final_passage`); final passage without CRA
+    resolutions; final passage without motions to suspend the rules
+    (`SUSPENSION_PATTERN`). Columns ``n_votes``, ``n_party_unity``,
+    ``share_party_unity``.
+    """
+    final = is_final_passage(party_votes)
+    suspension = (
+        party_votes["vote_question"]
+        .fillna("")
+        .map(lambda q: bool(SUSPENSION_PATTERN.search(q)))
+    )
+    masks = dict(
+        zip(
+            ROLLCALL_STEP_VARIANTS,
+            (
+                pd.Series(True, index=party_votes.index),
+                final,
+                final & ~party_votes["cra"].astype(bool),
+                final & ~suspension,
+            ),
+        )
+    )
+    parts = []
+    for name, mask in masks.items():
+        part = (
+            party_votes[mask]
+            .groupby(["congress_number", "chamber"])
+            .agg(
+                n_votes=("rollnumber", "size"),
+                n_party_unity=("party_unity", "sum"),
+                share_party_unity=("party_unity", "mean"),
+            )
+            .reset_index()
+        )
+        parts.append(part.assign(variant=name))
+    out = pd.concat(parts, ignore_index=True)
+    out["n_party_unity"] = out["n_party_unity"].astype(int)
+    return out
+
+
+def speech_gap_steps(steps: pd.DataFrame) -> pd.DataFrame:
+    """The change in the policy-debate gap per step, from the committed
+    `deepdive_steps_decomposition` (component ``total``, block ``all``): its
+    value and member-bootstrap interval, and the gap before and after."""
+    total = steps[(steps["component"] == "total") & (steps["topic_block"] == "all")]
+    out = total.rename(
+        columns={"value": "gap_change", "ci_low": "gap_ci_low", "ci_high": "gap_ci_high",
+                 "gap_base": "gap_before", "gap_compare": "gap_after"}
+    )  # fmt: skip
+    out = out.assign(
+        congress_from=out["comparison"].str.split("→").str[0].astype(int),
+        congress_to=out["comparison"].str.split("→").str[1].astype(int),
+    )
+    columns = ["chamber", "comparison", "congress_from", "congress_to", "gap_before",
+               "gap_after", "gap_change", "gap_ci_low", "gap_ci_high"]  # fmt: skip
+    return out[columns].sort_values(["chamber", "congress_from"]).reset_index(drop=True)
+
+
+def rollcall_steps(variants: pd.DataFrame, gap_steps: pd.DataFrame) -> pd.DataFrame:
+    """One row per chamber, variant and step t -> t+1 of `speech_gap_steps`.
+
+    The change in the speech gap with its interval; the roll calls,
+    party-unity votes and share before and after; the change of the share in
+    percentage points; ``white_house_change`` (`white_house_changes`) and
+    ``year``, the year Congress t+1 began.
+    """
+    level = variants.set_index(["chamber", "variant", "congress_number"])
+    changes = white_house_changes(sorted(PRESIDENTS_BY_CONGRESS))
+    rows = []
+    for step in gap_steps.to_dict("records"):
+        for variant in ROLLCALL_STEP_VARIANTS:
+            before = level.loc[(step["chamber"], variant, step["congress_from"])]
+            after = level.loc[(step["chamber"], variant, step["congress_to"])]
+            rows.append(
+                {
+                    **step,
+                    "variant": variant,
+                    "year": congress_start_year(step["congress_to"]),
+                    "white_house_change": step["comparison"] in changes,
+                    "n_votes_before": int(before["n_votes"]),
+                    "n_votes_after": int(after["n_votes"]),
+                    "n_party_unity_before": int(before["n_party_unity"]),
+                    "n_party_unity_after": int(after["n_party_unity"]),
+                    "share_before": float(before["share_party_unity"]),
+                    "share_after": float(after["share_party_unity"]),
+                }
+            )
+    out = pd.DataFrame(rows)
+    out["share_change_pp"] = 100 * (out["share_after"] - out["share_before"])
+    return out
+
+
+def _top_on_white_house(part: pd.DataFrame, top: int) -> tuple[int, float]:
+    """How many of the ``top`` largest share increases are White House steps,
+    and the hypergeometric probability of at least that many by chance."""
+    largest = part.nlargest(top, "share_change_pp")
+    hits = int(largest["white_house_change"].sum())
+    n_steps, n_white_house = len(part), int(part["white_house_change"].sum())
+    p = float(hypergeom.sf(hits - 1, n_steps, n_white_house, top))
+    return hits, p
+
+
+def rollcall_steps_summary(
+    steps: pd.DataFrame,
+    variants: pd.DataFrame,
+    last_complete: int,
+    top: int = TOP_STEPS,
+) -> pd.DataFrame:
+    """Per chamber and variant: how the step changes in the vote share track
+    the step changes in the speech gap.
+
+    - ``r_steps``: Pearson r over all steps, and over the steps before the
+      last (``r_steps_without_last``), each with `fisher_interval`;
+    - ``top_on_white_house``: of the ``top`` largest share increases, how many
+      fall on a White House step, with the hypergeometric P(at least that
+      many) when the steps are drawn at random;
+    - ``level_raw`` / ``level_detrended``: `measure_gap_correlation` of the
+      levels per Congress (gap before and after each step) over the complete
+      Congresses (up to ``last_complete``).
+    """
+    rows = []
+    last_step = steps["congress_to"].max()
+    for (chamber, variant), part in steps.groupby(["chamber", "variant"], sort=False):
+        part = part.sort_values("congress_from")
+        for name, sub in (("r_steps", part),
+                          ("r_steps_without_last", part[part["congress_to"] < last_step])):  # fmt: skip
+            r = float(np.corrcoef(sub["gap_change"], sub["share_change_pp"])[0, 1])
+            low, high = fisher_interval(r, len(sub))
+            rows.append({"chamber": chamber, "variant": variant, "statistic": name,
+                         "value": r, "ci_low": low, "ci_high": high, "n": len(sub)})  # fmt: skip
+        hits, p = _top_on_white_house(part, top)
+        rows.append({"chamber": chamber, "variant": variant, "statistic": "top_on_white_house",
+                     "value": hits, "p": p, "n": len(part), "top": top})  # fmt: skip
+        gaps = pd.concat(
+            [part[["congress_from", "gap_before"]].set_axis(["congress_number", "gap"], axis=1),
+             part[["congress_to", "gap_after"]].set_axis(["congress_number", "gap"], axis=1)]
+        ).drop_duplicates("congress_number")  # fmt: skip
+        shares = variants[
+            (variants["chamber"] == chamber) & (variants["variant"] == variant)
+        ]
+        levels = gaps.merge(shares, on="congress_number", validate="one_to_one").assign(
+            chamber=chamber, complete=lambda f: f["congress_number"] <= last_complete
+        )
+        for r in measure_gap_correlation(levels, "share_party_unity").to_dict(
+            "records"
+        ):
+            rows.append({"chamber": chamber, "variant": variant,
+                         "statistic": f"level_{r['kind']}", "value": r["r"],
+                         "ci_low": r["ci_low"], "ci_high": r["ci_high"],
+                         "n": r["n_congresses"]})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+# --- 2. adaptation and replacement per step, with intervals ---------------------------
+
+TURNOVER_COMPONENTS: tuple[str, ...] = (
+    "delta", "adaptation", "replacement", "entry", "exit", "unmatched",
+)  # fmt: skip
+
+
+def _turnover_steps_long(steps: pd.DataFrame) -> pd.DataFrame:
+    return steps.melt(
+        id_vars=["chamber", "party", "step", "congress_number"],
+        value_vars=list(TURNOVER_COMPONENTS),
+        var_name="component",
+    )
+
+
+def white_house_role(party: str, congress_after: int) -> str:
+    """``loses`` / ``gains`` if the White House changes party between
+    ``congress_after - 1`` and ``congress_after`` and ``party`` held it / takes
+    it, else ``none``."""
+    before = PRESIDENTS_BY_CONGRESS.get(congress_after - 1, (None, None))[1]
+    after = PRESIDENTS_BY_CONGRESS.get(congress_after, (None, None))[1]
+    if before is None or after is None or before == after:
+        return "none"
+    return "loses" if party == before else "gains"
+
+
+def bootstrap_turnover_steps(
+    frame: pd.DataFrame,
+    membership: pd.DataFrame,
+    value: str = "ideology",
+    n_draws: int = DEEP_DIVE_BOOTSTRAP,
+    seed: int = RANDOM_SEED,
+) -> pd.DataFrame:
+    """`turnover_decomposition` per step with 95% percentile intervals.
+
+    The member bootstrap of `bootstrap_turnover` (`_bootstrap`, the same
+    classification, draws and seed), applied to every step instead of the
+    windows. One row per chamber, party, step and component
+    (`TURNOVER_COMPONENTS`), raw sign, plus ``value_out``, ``ci_low_out``,
+    ``ci_high_out``: outward-signed (Democrats times -1, bounds swapped), and
+    the party's ``white_house_role`` in the step.
+    """
+    classified = classify_turnover(frame.dropna(subset=[value]), membership)
+    out = _bootstrap(
+        classified,
+        lambda f: _turnover_steps_long(_turnover_steps(f, value)),
+        ("chamber", "party", "step", "component"),
+        "value",
+        n_draws,
+        seed,
+    )
+    flip = np.where(out["party"] == "D", -1.0, 1.0)
+    out["value_out"] = flip * out["value"]
+    low, high = flip * out["ci_low"], flip * out["ci_high"]
+    out["ci_low_out"] = np.minimum(low, high)
+    out["ci_high_out"] = np.maximum(low, high)
+    out["white_house_role"] = [
+        white_house_role(p, c) for p, c in zip(out["party"], out["congress_number"])
+    ]
+    return out
+
+
+def turnover_steps_summary(steps_ci: pd.DataFrame) -> pd.DataFrame:
+    """Two kinds of rows from `bootstrap_turnover_steps`:
+
+    - ``replacement count`` per chamber and party: steps, steps with outward
+      replacement, steps whose replacement interval lies above zero;
+    - ``white house``: the stayers' outward adaptation with its interval in
+      every step where the party loses or gains the White House.
+    """
+    rows = []
+    replacement = steps_ci[steps_ci["component"] == "replacement"]
+    for (chamber, party), part in replacement.groupby(["chamber", "party"]):
+        rows.append({"kind": "replacement count", "chamber": chamber, "party": party,
+                     "n_steps": len(part),
+                     "n_outward": int((part["value_out"] > 0).sum()),
+                     "n_above_zero": int((part["ci_low_out"] > 0).sum())})  # fmt: skip
+    adaptation = steps_ci[
+        (steps_ci["component"] == "adaptation")
+        & (steps_ci["white_house_role"] != "none")
+    ]
+    for r in adaptation.sort_values(["white_house_role", "step", "chamber"]).to_dict(
+        "records"
+    ):
+        rows.append({"kind": "white house", "role": r["white_house_role"],
+                     "chamber": r["chamber"], "party": r["party"], "step": r["step"],
+                     "value_out": r["value_out"], "ci_low_out": r["ci_low_out"],
+                     "ci_high_out": r["ci_high_out"],
+                     "above_zero": bool(r["ci_low_out"] > 0)})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+# --- 3. two checks of model C for positions --------------------------------------------
+
+
+def model_c_with_control(frame: pd.DataFrame, value: str, control: str) -> pd.DataFrame:
+    """Model C of `OPPOSITION_MODELS` for ``value`` with ``control`` as an
+    extra term: member fixed effects, clustered by member, per chamber and party."""
+    terms, cell = OPPOSITION_MODELS["C"]
+    fit = within_cell_ols(
+        frame, value, [*terms, control], cell=cell, by=("chamber", "party")
+    )
+    return fit.assign(model=f"C + {control}", value=value)
+
+
+def majority_for_most_days(chamber: str, congress: int) -> str:
+    """The party holding ``chamber`` for most days of ``congress``: the House
+    from `HOUSE_MAJORITY`; the Senate from `SENATE_MAJORITY`, or, where it
+    changed hands within the Congress (`SENATE_MAJORITY_CHANGES`), the party
+    with the most days."""
+    if chamber == "H":
+        return HOUSE_MAJORITY[congress]
+    if congress not in SENATE_MAJORITY_CHANGES:
+        return SENATE_MAJORITY[congress]
+    periods = SENATE_MAJORITY_CHANGES[congress]
+    end = congress_days(congress)[1]
+    days: dict[str, int] = {}
+    for (start, party), following in zip(periods, [*periods[1:], (end, None)]):
+        days[party] = days.get(party, 0) + (following[0] - start).days
+    return max(days, key=days.get)
+
+
+def nokken_poole_panel(
+    members: Path = DW_NOMINATE_MEMBERS, crosswalk: Path = CROSSWALK_PATH
+) -> pd.DataFrame:
+    """One row per Voteview member, Congress and chamber (107th on) with a
+    Nokken-Poole score, for model C on votes.
+
+    Party from `voteview_caucus_party` (independents with their caucus;
+    excluded members and delegates left out). ``np_outward``: Nokken-Poole
+    first dimension, Democrats times -1. ``opposition``: the party is not the
+    president's (`PRESIDENTS_BY_CONGRESS`); ``chamber_minority``: not the
+    chamber's majority for most of the Congress (`majority_for_most_days`).
+    ``member_key`` is the ICPSR.
+    """
+    parties = voteview_caucus_party(members, crosswalk).dropna(subset=["party"])
+    scores = load_voteview(members)[
+        ["congress", "chamber", "icpsr", "nokken_poole_dim1"]
+    ]
+    scores = scores.assign(
+        congress_number=scores["congress"].astype(int),
+        chamber=scores["chamber"].map({"House": "H", "Senate": "S"}),
+        icpsr=scores["icpsr"].astype(int),
+    )[["congress_number", "chamber", "icpsr", "nokken_poole_dim1"]]
+    panel = parties.merge(
+        scores,
+        on=["congress_number", "chamber", "icpsr"],
+        how="left",
+        validate="one_to_one",
+    )
+    panel = panel[panel["congress_number"].isin(PRESIDENTS_BY_CONGRESS)]
+    panel = panel.dropna(subset=["nokken_poole_dim1"]).reset_index(drop=True)
+    sign = np.where(panel["party"] == "D", -1.0, 1.0)
+    president = panel["congress_number"].map(lambda c: PRESIDENTS_BY_CONGRESS[c][1])
+    majority = [
+        majority_for_most_days(ch, c)
+        for ch, c in zip(panel["chamber"], panel["congress_number"])
+    ]
+    return panel.assign(
+        np_outward=sign * panel["nokken_poole_dim1"],
+        opposition=(panel["party"] != president).astype(float),
+        chamber_minority=(panel["party"] != pd.Series(majority)).astype(float),
+        member_key="icpsr:" + panel["icpsr"].astype(str),
+    )
+
+
+def nokken_poole_models(panel: pd.DataFrame) -> pd.DataFrame:
+    """Model C on votes: ``np_outward`` on the Congress number, ``opposition``
+    and ``chamber_minority`` with member fixed effects, clustered by member,
+    per chamber and party."""
+    terms, cell = OPPOSITION_MODELS["C"]
+    fit = within_cell_ols(
+        panel, "np_outward", list(terms), cell=cell, by=("chamber", "party")
+    )
+    return fit.assign(model="C", value="nokken_poole_outward")
+
+
+# --- 4. the chamber comparison as bars ------------------------------------------------
+
+
+def chamber_flip_bars(
+    did: pd.DataFrame,
+    cases: pd.DataFrame,
+    value: str,
+    variant: str = "loses majority (main)",
+) -> pd.DataFrame:
+    """Each main case's two own changes, from the committed
+    `deepdive_chamber_flip_did` (``kind`` "own change") and
+    `deepdive_chamber_flip_cases`: the party's members in the chamber it lost
+    (``group`` "lost majority") and the same party in the other chamber
+    (``group`` "other chamber"), with ``year`` the new Congress's first year
+    and a plain-words ``label``."""
+    own = did[(did["variant"] == variant) & (did["kind"] == "own change")
+              & (did["value"] == value)]  # fmt: skip
+    names = {"H": "House", "S": "Senate"}
+    parties = {"D": "Democrats", "R": "Republicans"}
+    rows = []
+    for case in cases[cases["status"] == "main"].to_dict("records"):
+        other = "S" if case["chamber"] == "H" else "H"
+        for group, chamber in (
+            ("lost majority", case["chamber"]),
+            ("other chamber", other),
+        ):
+            r = own[(own["case"] == case["case"]) & (own["chamber"] == chamber)].iloc[0]
+            label = (f"{names[chamber]} {parties[case['loses']]}, lost majority"
+                     if group == "lost majority"
+                     else f"{names[chamber]} {parties[case['loses']]}, same party, other chamber")  # fmt: skip
+            rows.append({"case": case["case"], "year": congress_start_year(int(case["after"])),
+                         "group": group, "chamber": chamber, "party": case["loses"],
+                         "label": label, "coef": r["coef"], "ci_low": r["ci_low"],
+                         "ci_high": r["ci_high"], "n_members": r["n_members"]})  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+# --- 5. the party gap per topic and Congress ------------------------------------------
+
+
+def topic_gap_by_congress(
+    policy: pd.DataFrame, column: str = "topic", min_cell: int = TOPIC_MIN_CELL
+) -> pd.DataFrame:
+    """R - D per chamber, Congress and value of ``column`` (the 11 topics), with
+    the estimator of the existing gap tables (`analysis.cell_means`,
+    `analysis.party_gap`: member-clustered, the parties' errors added in
+    quadrature); speeches and members per party; ``below_min`` where the
+    smaller party cell holds fewer than ``min_cell`` speeches (or none)."""
+    by = ("congress_number", "chamber", column)
+    cells = cell_means(policy, by=(*by, "party"))
+    gaps = party_gap(cells, by=by)
+    counts = cells.pivot_table(
+        index=list(by), columns="party", values=["n", "n_members"]
+    )
+    counts.columns = [f"{name}_{party}" for name, party in counts.columns]
+    out = gaps.merge(
+        counts.reset_index(), on=list(by), how="outer", validate="one_to_one"
+    )
+    smaller = out[["n_D", "n_R"]].min(axis=1, skipna=False)
+    out["below_min"] = smaller.isna() | (smaller < min_cell)
+    return out.sort_values(["chamber", column, "congress_number"]).reset_index(
+        drop=True
+    )
+
+
+# --- 6. calm speeches: the position findings without the harsh half ---------------------
+
+
+def calm_speeches(frame: pd.DataFrame, value: str = "tone") -> pd.DataFrame:
+    """The speeches whose ``value`` lies strictly below the median of their
+    chamber over the whole period (all Congresses and both parties together).
+
+    A check, not an estimate: losing power raises tone, so the calm speeches
+    of the side that lost are a selected group (A12).
+    """
+    median = frame.groupby("chamber")[value].transform("median")
+    return frame[frame[value] < median]
+
+
+def gap_and_steps(policy: pd.DataFrame, steps: pd.DataFrame) -> pd.DataFrame:
+    """The policy-debate gap per Congress and its steps, per chamber, one table.
+
+    - ``kind`` "gap": R - D per Congress (`analysis.cell_means`,
+      `analysis.party_gap`: member-clustered interval), speeches and members
+      per party;
+    - ``kind`` "step": the change from Congress t to t+1 of ``steps`` (a
+      step decomposition with intervals, as `bootstrap_step_decomposition`
+      gives it; `speech_gap_steps` keeps total and all blocks), with the gap
+      before and after; ``white_house_change`` where the president's party
+      changes (`white_house_changes`).
+
+    ``congress_number`` and ``year`` are those of the later Congress on a
+    step row.
+    """
+    by = ("congress_number", "chamber")
+    cells = cell_means(policy, by=(*by, "party"))
+    counts = cells.pivot_table(
+        index=list(by), columns="party", values=["n", "n_members"]
+    )
+    counts.columns = [f"{name}_{party}" for name, party in counts.columns]
+    gaps = party_gap(cells, by=by).merge(
+        counts.reset_index(), on=list(by), how="left", validate="one_to_one"
+    )
+    gaps = gaps.rename(columns={"gap": "value"}).assign(kind="gap")
+    changes = white_house_changes(sorted(PRESIDENTS_BY_CONGRESS))
+    moved = speech_gap_steps(steps).rename(
+        columns={"gap_change": "value", "gap_ci_low": "ci_low",
+                 "gap_ci_high": "ci_high", "congress_to": "congress_number"}
+    )  # fmt: skip
+    moved = moved.assign(
+        kind="step", white_house_change=moved["comparison"].isin(list(changes))
+    )
+    out = pd.concat([gaps, moved], ignore_index=True)
+    out["year"] = out["congress_number"].map(congress_start_year)
+    out["white_house_change"] = out["white_house_change"].astype("boolean")
+    columns = ["kind", "chamber", "congress_number", "year", "comparison", "congress_from",
+               "value", "se", "ci_low", "ci_high", "gap_before", "gap_after",
+               "white_house_change", "n_D", "n_R", "n_members_D", "n_members_R"]  # fmt: skip
+    return (
+        out[columns]
+        .sort_values(["kind", "chamber", "congress_number"])
+        .reset_index(drop=True)
     )

@@ -37,6 +37,7 @@ from src.deep_dive import (
     SENATE_MAJORITY_CHANGES,
     congress_of,
     election_day,
+    white_house_role,
 )
 from src.plots import (
     BASELINE,
@@ -1609,4 +1610,205 @@ def plot_majority_minority(
     labels += [f"{PARTY_NAMES[p]} in that role" for p in ("D", "R")]
     fig.tight_layout()
     _legend_below(fig, handles, labels, ncols=len(labels))
+    return place_header(fig, title, subtitle)
+
+
+# --- notebook 11: checks of the findings (A12) ------------------------------------------
+
+#: The tint behind a step at which the White House changes party.
+WHITE_HOUSE_TINT = ("#eda100", 0.16)
+#: In `plot_turnover_steps`: the tints of the steps at which the party loses
+#: (darker) or gains the White House, with their legend labels.
+WHITE_HOUSE_ROLE_TINTS = {
+    "loses": ("#eda100", 0.34, "the party loses the White House"),
+    "gains": ("#eda100", 0.12, "the party gains the White House"),
+}
+#: Further roll-call variants in `plot_rollcall_steps`: marker and label.
+VARIANT_MARKERS = {
+    "final passage, without CRA": ("D", "final passage without CRA resolutions"),
+    "final passage, without suspension": (
+        "s",
+        "final passage without suspension votes",
+    ),
+    "all roll calls": ("o", "all roll calls"),
+}
+
+
+def _tint_steps(
+    ax,
+    positions: Sequence[float],
+    flags: Sequence[bool],
+    tint: tuple[str, float] = WHITE_HOUSE_TINT,
+) -> None:
+    color, alpha = tint
+    for x, flag in zip(positions, flags):
+        if flag:
+            ax.axvspan(
+                x - 0.5, x + 0.5, color=color, alpha=alpha, linewidth=0, zorder=0
+            )
+
+
+def _white_house_patch(tint: tuple[str, float] = WHITE_HOUSE_TINT) -> Patch:
+    color, alpha = tint
+    return Patch(color=color, alpha=alpha + 0.1, linewidth=0)
+
+
+def plot_rollcall_steps(
+    steps: pd.DataFrame,
+    title: str,
+    subtitle: str | None = None,
+    chambers: Sequence[str] = ("S", "H"),
+    variants: Sequence[str] = ("final passage only",),
+) -> Figure:
+    """Step by step: the change in the speech gap and in the party-unity share.
+
+    ``steps`` is `deep_dive.rollcall_steps`. One column per chamber in
+    ``chambers``; top row the change in the policy-debate gap with its 95%
+    interval, bottom row the change in the share of party-unity votes in
+    percentage points for ``variants[0]`` (bars), further variants as markers.
+    Steps are labelled by the year the new Congress began; a step at which the
+    White House changes party is tinted.
+    """
+    names = dict(CHAMBERS)
+    fig, axes = plt.subplots(2, len(chambers), figsize=(6.2 * len(chambers), 6.6),
+                             sharex=True, sharey="row", facecolor=SURFACE, squeeze=False)  # fmt: skip
+    for col, chamber in enumerate(chambers):
+        part = steps[steps["chamber"] == chamber]
+        first = part[part["variant"] == variants[0]].sort_values("congress_from")
+        x = list(range(len(first)))
+        flags = first["white_house_change"].astype(bool).tolist()
+        top, bottom = axes[0][col], axes[1][col]
+        for ax in (top, bottom):
+            _style(ax)
+            _tint_steps(ax, x, flags)
+            ax.axhline(0, color=BASELINE, linewidth=0.8, zorder=1)
+        top.bar(x, first["gap_change"], width=0.6, color=INK_SECONDARY, zorder=2,
+                label="change in the speech gap (R − D, policy debates)")  # fmt: skip
+        top.vlines(x, first["gap_ci_low"], first["gap_ci_high"], color=INK, linewidth=1.1,
+                   zorder=3)  # fmt: skip
+        top.set_title(names[chamber], loc="left", fontsize=10, color=INK, pad=8)
+        bottom.bar(x, first["share_change_pp"], width=0.6, color=SPEECH_TYPE_PALETTE[5],
+                   zorder=2, label=f"change in party-unity votes, {variants[0]}")  # fmt: skip
+        for variant in variants[1:]:
+            other = part[part["variant"] == variant].sort_values("congress_from")
+            marker, label = VARIANT_MARKERS.get(variant, ("o", variant))
+            bottom.plot(x, other["share_change_pp"], marker, color=INK, markerfacecolor=SURFACE,
+                        markersize=MARKER_SIZE + 1, linestyle="none", zorder=4,
+                        label=f"change in party-unity votes, {label}")  # fmt: skip
+        bottom.set_xticks(x)
+        bottom.set_xticklabels([str(y) for y in first["year"]], fontsize=7.5,
+                               color=INK_SECONDARY)  # fmt: skip
+        bottom.set_xlabel("Step to the Congress that began in", color=INK_SECONDARY,
+                          fontsize=8)  # fmt: skip
+    axes[0][0].set_ylabel(
+        "Change in the gap (R − D)", color=INK_SECONDARY, fontsize=8.5
+    )
+    axes[1][0].set_ylabel("Change in party-unity\nvotes (points)", color=INK_SECONDARY,
+                          fontsize=8.5)  # fmt: skip
+    fig.tight_layout(w_pad=2.0)
+    handles, labels = [], []
+    for ax in axes[:, 0]:
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            handles.append(handle)
+            labels.append(label)
+    handles.append(_white_house_patch())
+    labels.append("step with a change of the White House")
+    _legend_below(fig, handles, labels, ncols=2)
+    return place_header(fig, title, subtitle)
+
+
+def plot_turnover_steps(
+    steps_ci: pd.DataFrame, title: str, subtitle: str | None = None
+) -> Figure:
+    """Adaptation and replacement per step, outward-signed, with 95% intervals.
+
+    ``steps_ci`` is `deep_dive.bootstrap_turnover_steps`. Rows are the
+    chambers, columns the parties; per step two bars (the stayers' own change
+    and the change from entry and exit), labelled by the year the new
+    Congress began; a step at which the party loses the White House is tinted
+    darker than one at which it gains it (`WHITE_HOUSE_ROLE_TINTS`).
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(12, 7.2), sharex=True, sharey=True,
+                             facecolor=SURFACE)  # fmt: skip
+    for row, (chamber, name) in enumerate(CHAMBERS):
+        for col, party in enumerate(("D", "R")):
+            ax = axes[row][col]
+            _style(ax)
+            part = steps_ci[
+                (steps_ci["chamber"] == chamber) & (steps_ci["party"] == party)
+            ]
+            order = sorted(part["congress_number"].unique())
+            x = list(range(len(order)))
+            roles = [white_house_role(party, c) for c in order]
+            for role, (color, alpha, _) in WHITE_HOUSE_ROLE_TINTS.items():
+                _tint_steps(ax, x, [r == role for r in roles], (color, alpha))
+            ax.axhline(0, color=BASELINE, linewidth=0.8, zorder=1)
+            for offset, component in ((-0.19, "adaptation"), (0.19, "replacement")):
+                comp = (
+                    part[part["component"] == component]
+                    .set_index("congress_number")
+                    .loc[order]
+                )
+                ax.bar([i + offset for i in x], comp["value_out"], width=0.36,
+                       color=COMPONENT_COLORS[component], zorder=2,
+                       label=(component if component == "adaptation"
+                              else "replacement (entry + exit)"))  # fmt: skip
+                ax.vlines([i + offset for i in x], comp["ci_low_out"], comp["ci_high_out"],
+                          color=INK, linewidth=0.9, zorder=3)  # fmt: skip
+            ax.set_title(f"{name} · {PARTY_NAMES[party]}", loc="left", fontsize=10, color=INK,
+                         pad=6)  # fmt: skip
+            ax.set_xticks(x)
+            ax.set_xticklabels([str(congress_year(c)) for c in order], fontsize=7.5,
+                               color=INK_SECONDARY)  # fmt: skip
+        axes[row][0].set_ylabel("Change outward (toward own side)", color=INK_SECONDARY,
+                                fontsize=8.5)  # fmt: skip
+    for ax in axes[-1]:
+        ax.set_xlabel(
+            "Step to the Congress that began in", color=INK_SECONDARY, fontsize=8
+        )
+    fig.tight_layout(w_pad=2.0)
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    for color, alpha, label in WHITE_HOUSE_ROLE_TINTS.values():
+        handles.append(_white_house_patch((color, alpha)))
+        labels.append(label)
+    _legend_below(fig, handles, labels, ncols=4)
+    return place_header(fig, title, subtitle)
+
+
+def plot_flip_bars(
+    bars: pd.DataFrame,
+    title: str,
+    subtitle: str | None = None,
+    xlabel: str = "Change within members, next Congress against this one (95% interval)",
+) -> Figure:
+    """The chamber comparison as two bars per case.
+
+    ``bars`` is `deep_dive.chamber_flip_bars`. One pair of horizontal bars
+    per case (labelled by the year of the new Congress): the members whose
+    party lost the chamber (solid) and the same party in the other chamber
+    (hatched), each in its party's colour with its 95% interval.
+    """
+    cases = list(dict.fromkeys(bars["case"]))
+    fig, ax = plt.subplots(figsize=(9, 0.62 * len(bars) + 1.2), facecolor=SURFACE)
+    _forest_axis(ax)
+    rows, labels = [], []
+    position = 0.0
+    for case in cases:
+        for r in bars[bars["case"] == case].to_dict("records"):
+            lost = r["group"] == "lost majority"
+            color = PARTY_COLORS[r["party"]]
+            ax.barh(position, r["coef"], height=0.62, color=color, alpha=0.85 if lost else 0.3,
+                    hatch=None if lost else "///", edgecolor=SURFACE if lost else color,
+                    linewidth=0, zorder=2)  # fmt: skip
+            ax.hlines(
+                position, r["ci_low"], r["ci_high"], color=INK, linewidth=1.1, zorder=3
+            )
+            rows.append(position)
+            labels.append(f"{r['year']} · {r['label']}")
+            position -= 1.0
+        position -= 0.5
+    ax.set_yticks(rows)
+    ax.set_yticklabels(labels, fontsize=8.5, color=INK_SECONDARY)
+    ax.set_xlabel(xlabel, color=INK_SECONDARY, fontsize=8)
+    fig.tight_layout()
     return place_header(fig, title, subtitle)
