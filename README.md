@@ -263,8 +263,7 @@ break, so the text next to every time-series figure names it.
 
 ## Scoring and labelling runs
 
-Re-running the analysis needs no API calls. New scoring or labelling runs cost
-money and need a human decision each time. The runs on disk, by timestamp:
+Re-running the analysis needs no API calls. The runs on disk, by timestamp:
 
 | Run | What |
 |---|---|
@@ -366,7 +365,6 @@ percent and bill introductions 3.7 percent.
 
 - `data/raw/` is read-only. Scripts never write there.
 - Raw per-call scores go to `results/scores/` before any aggregation.
-- No external API call is made without a human go-ahead.
 - Files and folders use lowercase with underscores. Run outputs carry model and
   date so runs stay distinguishable.
 - Format with `black`, lint with `ruff`. `make lint` must pass.
