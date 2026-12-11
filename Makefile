@@ -51,7 +51,7 @@ format: $(STAMP)
 	$(BIN)/ruff check --fix code/
 
 # Stanford side. Needs congress_speeches_2001_2017.parquet in
-# data/raw/stanford/ -- see data/raw/stanford/README.md.
+# data/raw/stanford/ -- see the Data section of the README.
 stanford: $(STAMP)
 	$(BIN)/python code/scripts/build_corpus.py
 
@@ -61,7 +61,7 @@ smoke: $(STAMP)
 	$(BIN)/python code/scripts/build_corpus.py --limit 50000
 
 # govinfo side. Needs the JSONL in data/raw/govinfo/ and the congress-legislators
-# JSON in data/raw/congress_legislators/ -- see data/raw/govinfo/README.md.
+# JSON in data/raw/congress_legislators/ -- see the Data section of the README.
 govinfo: $(STAMP)
 	$(BIN)/python code/scripts/build_govinfo_corpus.py
 

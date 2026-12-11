@@ -1019,7 +1019,7 @@ def bootstrap_turnover(
 
 # --- constants ---------------------------------------------------------------------
 
-#: External data in data/raw/external (see its README); read, never written.
+#: External data in data/raw/external (see the "Data" section of the README); read, never written.
 EXTERNAL_DIR: Path = RAW_DIR / "external"
 COUNTYPRES_PATH: Path = EXTERNAL_DIR / "countypres_2000-2024.csv"
 PUBLIC_LAWS_PATH: Path = EXTERNAL_DIR / "public_laws_by_congress.csv"
@@ -1863,7 +1863,7 @@ def state_two_party_share(path: Path = COUNTYPRES_PATH) -> pd.DataFrame:
 
     Some counties report votes by mode (election day, absentee, ...) beside or
     instead of a TOTAL row: a county's TOTAL row is used where it has one,
-    and its modes are summed otherwise (data/raw/external/README.md).
+    and its modes are summed otherwise.
     """
     data = pd.read_csv(path, dtype={"county_fips": str})
     data["mode"] = data["mode"].fillna("")

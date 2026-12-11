@@ -5,9 +5,8 @@ Usage (from the repo root):
     python code/scripts/build_corpus.py --limit 50000   # smoke run first
     python code/scripts/build_corpus.py                 # full run
 
-The raw file is not in the repo. Download congress_speeches_2001_2017.parquet
-from the team drive into data/raw/stanford/ first -- see
-data/raw/stanford/README.md.
+The raw file is not in the repo. Put congress_speeches_2001_2017.parquet into
+data/raw/stanford/ first -- see the "Data" section of the README.
 
 All logic lives in code/src/corpus.py; this is only the command line around it.
 """

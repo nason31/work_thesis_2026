@@ -558,8 +558,8 @@ def build_govinfo_corpus(
     for path in (src, *legislators):
         if not Path(path).exists():
             raise FileNotFoundError(
-                f"{path} not found. The govinfo JSONL comes from the team drive "
-                "(data/raw/govinfo/README.md); the legislators JSON from "
+                f"{path} not found. The govinfo JSONL is built by the govinfo notebook "
+                "(see the Data section of the README); the legislators JSON from "
                 "https://unitedstates.github.io/congress-legislators/."
             )
     if dst.exists() and not overwrite:

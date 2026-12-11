@@ -490,8 +490,8 @@ def build_stanford_corpus(
     if not src.exists():
         raise FileNotFoundError(
             f"Raw Stanford parquet not found at {src}. Download "
-            "congress_speeches_2001_2017.parquet from the team drive into "
-            "data/raw/stanford/ first (see data/raw/stanford/README.md)."
+            "congress_speeches_2001_2017.parquet into "
+            "data/raw/stanford/ first (see the Data section of the README)."
         )
     if dst.exists() and not overwrite:
         raise FileExistsError(
