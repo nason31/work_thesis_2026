@@ -1,6 +1,6 @@
 """Build the processed Stanford side of the corpus from the raw Stanford parquet.
 
-One row per speech, mapped onto the corpus schema documented in CLAUDE.md.
+One row per speech, mapped onto the corpus schema documented in the README.
 Called by ``code/scripts/build_corpus.py``. The govinfo side is built by
 ``govinfo.py``, and ``merge.py`` concatenates the two into the corpus.
 
@@ -22,12 +22,12 @@ the clean ones are usable. ``speaker`` has an honorific plus OCR damage on
 (``first_name`` on 97.2% of them), and ``chamber`` has 97 nulls. Their
 counterparts ``last_name``, ``state_map`` and ``chamber_map`` have zero nulls
 and zero "Unknown" across all 823,341 rows, so this module uses those and
-ignores the dirty ones. See docs/notes/2026-09-21_stanford_data_reality.md.
+ignores the dirty ones.
 
 The source break
 ----------------
 This loader covers the Stanford side only: the 107th-114th Congress, ending
-2016-09-09, inside the 114th (docs/decisions.md D12, D15). Every row it writes
+2016-09-09, inside the 114th. Every row it writes
 carries ``source == "stanford"`` so the break stays recoverable from the data
 itself rather than only from a note.
 """
@@ -60,9 +60,7 @@ from src.config import (
 
 # --- schemas -----------------------------------------------------------
 
-#: Raw columns the build reads. The file carries 20; the rest
-#: (number_within_file, line_start, line_end, file, char_count, and the dirty
-#: speaker/state/first_name/chamber variants) are not used.
+#: Raw columns the build reads. The file carries 20; the rest are not used.
 REQUIRED_RAW_COLUMNS: tuple[str, ...] = (
     "speech_id",
     "speech",
@@ -76,7 +74,7 @@ REQUIRED_RAW_COLUMNS: tuple[str, ...] = (
     "congress",
 )
 
-#: Pass 1 reads these and skips ``speech`` -- that is what makes it cheap.
+#: Pass 1 reads these and skips ``speech``.
 METADATA_COLUMNS: tuple[str, ...] = tuple(
     c for c in REQUIRED_RAW_COLUMNS if c != "speech"
 )
@@ -84,12 +82,10 @@ METADATA_COLUMNS: tuple[str, ...] = tuple(
 #: Value of the ``source`` column for every row this loader writes.
 SOURCE_TAG = "stanford"
 
-#: The first eight fields are the corpus schema from CLAUDE.md. The rest are
-#: retained deliberately: the speakerid -> ICPSR crosswalk needed for
-#: DW-NOMINATE validation is built from last_name + state + congress + chamber,
-#: and ``party_original`` keeps the party reassignment auditable. Without them,
-#: either job means re-streaming the whole raw file. ``first_name`` is NOT
-#: retained: it is "Unknown" on 97.2% of rows, so it carries no information.
+#: The first eight fields are the corpus schema. The rest are retained for the speakerid
+#: -> ICPSR crosswalk (built from last_name + state + congress + chamber) and
+#: ``party_original``, which keeps the party reassignment auditable. ``first_name`` is
+#: not retained.
 CORPUS_SCHEMA = pa.schema(
     [
         pa.field("speech_id", pa.string()),
@@ -107,8 +103,7 @@ CORPUS_SCHEMA = pa.schema(
     ]
 )
 
-#: Rows per streaming batch. Sets peak memory, and makes output independent of
-#: how the source file happens to be split into row groups.
+#: Rows per streaming batch. Sets peak memory.
 BATCH_SIZE = 50_000
 
 
@@ -181,7 +176,7 @@ def _fingerprint(src: Path) -> str:
 def _probe_schema(src: Path) -> dict[str, str]:
     """Return the raw file's arrow schema, raising if a needed column is absent.
 
-    The raw dtypes are not what CLAUDE.md's table implies -- ``word_count`` and
+    The raw dtypes are not always the natural ones -- ``word_count`` and
     ``date`` are both strings, for instance -- so they are recorded in the
     stats rather than assumed.
     """
@@ -242,8 +237,7 @@ def _normalize_text(column: pa.Array) -> pa.Array:
 
     Whitespace only, on purpose. Stripping boilerplate ("Mr. Speaker,",
     procedural preambles) would change what the model sees, which is a
-    methodological choice rather than cleaning -- OPEN DECISION, not settled
-    here. CLAUDE.md principle 4 also says feed full speeches.
+    methodological choice rather than cleaning. The model is fed full speeches.
     """
     return pc.utf8_trim_whitespace(
         pc.replace_substring_regex(column, pattern=r"\s+", replacement=" ")
@@ -392,9 +386,9 @@ def _raise_unhandled_independents(
 ) -> None:
     """Fail with the members that need a rule in config.py.
 
-    Deliberately fatal rather than a silent fallback: CLAUDE.md fixes the
-    handling of independents once, at build time, so an unlisted independent is
-    a decision for a human to make and document -- not something to guess.
+    Deliberately fatal rather than a silent fallback: the handling of
+    independents is fixed once, at build time, so an unlisted independent is a
+    decision for a human to make and document -- not something to guess.
     """
     lines = []
     for member_id, occurrences in sorted(unhandled.items()):
@@ -551,8 +545,7 @@ def build_stanford_corpus(
             if batch.num_rows == 0:
                 continue
 
-            # Only ids pass 1 saw more than once can collide, so the set stays
-            # small even though the corpus does not.
+            # Only ids pass 1 saw more than once can collide, so the set stays small.
             if scan.duplicate_id_candidates:
                 keep = []
                 for speech_id in pc.cast(
@@ -597,7 +590,7 @@ def build_stanford_corpus(
 
             writer.write_batch(projected)
     except BaseException:
-        # Never leave a half-written corpus behind for a later run to trust.
+        # Remove the partial output.
         writer.close()
         dst.unlink(missing_ok=True)
         raise

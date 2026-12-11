@@ -17,7 +17,7 @@ import argparse
 import sys
 from pathlib import Path
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import (
@@ -69,9 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run the build and report what it produced."""
     args = parse_args(argv)
 
-    # A --limit run produces a partial corpus. Never let it land on the real
-    # corpus path, where a later reader would have no way to tell it apart
-    # from a full build.
+    # A --limit run produces a partial corpus and never lands on the real corpus path.
     if args.limit is not None and args.output == STANFORD_CORPUS_PATH:
         args.output = args.output.with_suffix(".smoke.parquet")
         print(f"--limit run: writing partial corpus to {args.output}\n")
@@ -85,13 +83,10 @@ def main(argv: list[str] | None = None) -> int:
             overwrite=args.overwrite,
         )
     except (FileNotFoundError, FileExistsError, ValueError) as error:
-        # These are all "a human has to decide something" failures -- a missing
-        # download, an existing output, an independent outside the roster. The
-        # message says what to do, so a traceback adds nothing.
+        # Print the message and exit; it says what to do.
         print(f"build_corpus: {error}", file=sys.stderr)
         return 1
-    # A --limit run is a partial corpus; writing its counts over the real ones
-    # would put misleading figures in a committed file.
+    # A --limit run does not write its counts to the committed stats file.
     stats_path = stats.write(args.stats_path) if args.limit is None else None
 
     print(f"read     {stats.rows_read:>10,} raw rows")

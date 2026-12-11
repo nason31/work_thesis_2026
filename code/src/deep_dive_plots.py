@@ -1,9 +1,9 @@
 """Figures for the deep dive (notebooks 08-10), beside those in `plots.py`.
 
 The same rules and furniture as `plots.py`, imported rather than copied:
-House and Senate side by side, never pooled (O8), presidential terms shaded;
+House and Senate side by side, never pooled, presidential terms shaded;
 the 2016-09-10 source break is not drawn and not named on a figure
-(docs/decisions.md A10, A11) -- the accompanying text names it. Chamber
+ -- the accompanying text names it. Chamber
 control is drawn as a thin strip along the top of each panel, coloured by the
 majority party, so presidency and chamber majority stay readable in one figure.
 
@@ -11,7 +11,7 @@ Every figure here ends with `place_header` (or `wrap_header` for a figure made
 by `plots.py`): the title and subtitle sit above the panels once they are laid
 out, and the subtitle is wrapped to the width of the panels and their legends,
 so a long subtitle no longer makes the saved figure wider than its content
-(A11).
+.
 """
 
 from __future__ import annotations
@@ -65,8 +65,7 @@ from src.plots import (
 CONTROL_STRIP = (0.93, 0.035)
 CONTROL_ALPHA = 0.55
 
-#: Models A-C in the coefficient plot: ink shades and marker shapes, so the
-#: party colours stay reserved for parties.
+#: Models A-C in the coefficient plot: ink shades and marker shapes.
 MODEL_STYLES = {
     "A": (INK_MUTED, "o"),
     "B": (INK_SECONDARY, "s"),
@@ -83,8 +82,8 @@ COMPONENT_COLORS = {
     "unmatched": INK_MUTED,
 }
 
-#: How a topic block is named on a figure (A11 follow-up). Display only: the
-#: tables keep the codes of `config.TOPIC_BLOCKS`.
+#: How a topic block is named on a figure. Display only: the tables keep the codes of
+#: `config.TOPIC_BLOCKS`.
 TOPIC_LABELS: dict[str, str] = {
     "economic": "Economy",
     "governance": "Governance",
@@ -1010,8 +1009,7 @@ def plot_keyword_lines_by_congress(
 
 #: Topic blocks in `plots.TOPIC_BLOCK_PALETTE`'s colours, as everywhere else.
 BLOCK_COLORS = dict(zip(TOPIC_BLOCKS, TOPIC_BLOCK_PALETTE))
-#: Variants in the coefficient plots: ink shades and marker shapes, so the
-#: party colours stay reserved for parties.
+#: Variants in the coefficient plots: ink shades and marker shapes.
 VARIANT_STYLES = (
     (INK, "o"),
     (INK_SECONDARY, "s"),
@@ -1449,8 +1447,7 @@ def plot_rollcall_undo(
     axes[1][0].set_ylabel(
         "Congressional Review Act votes", color=INK_SECONDARY, fontsize=8.5
     )
-    # One legend below the panels, so they keep the figure's width and the
-    # Congress labels along the bottom do not run into each other.
+    # One legend below the panels.
     fig.tight_layout(w_pad=2.0)
     handles, labels = [], []
     for ax in (axes[0][1], axes[1][1]):
@@ -1567,10 +1564,10 @@ def plot_post_election(
     return place_header(fig, title, subtitle)
 
 
-# --- the A11 follow-up --------------------------------------------------------------------
+# --- follow-up figures ------------------------------------------------------------
 
-#: The two roles in a chamber: ink shades, so the party colours stay on the
-#: points, which show who held the role.
+#: The two roles in a chamber: ink shades. The party colours stay on the points, which
+#: show who held the role.
 ROLE_STYLES = {
     "minority": (INK, "-", "chamber minority"),
     "majority": (INK_MUTED, "--", "chamber majority"),
@@ -1613,7 +1610,7 @@ def plot_majority_minority(
     return place_header(fig, title, subtitle)
 
 
-# --- notebook 11: checks of the findings (A12) ------------------------------------------
+# --- notebook 11: checks of the findings -----------------------------------------
 
 #: The tint behind a step at which the White House changes party.
 WHITE_HOUSE_TINT = ("#eda100", 0.16)

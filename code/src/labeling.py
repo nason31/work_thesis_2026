@@ -1,17 +1,17 @@
 """Label congressional speeches by speech type and policy topic.
 
-A pass separate from scoring (docs/decisions.md L1): one model reads the whole
+A pass separate from scoring: one model reads the whole
 speech, and only the speech, and answers from a closed codebook
 (``prompts/label_speech.txt``). The labels separate procedural, ceremonial and
 other non-substantive speech from policy debate, and let a trend be checked
 within topic. They are covariates, strata and exclusion filters for the
 analysis -- never a scoring result -- so the rule against binary
-classification as the final output (M1) is not touched.
+classification as the final output is not touched.
 
 An answer is checked against the codebook exactly. A label outside it, a topic
 on a non-policy speech, or a policy speech without one is recorded as a
 failure, never mapped to the nearest code: a model ignoring the codebook is a
-finding, as an out-of-range score is (S3).
+finding, as an out-of-range score is.
 
 A label run is one timestamp and one model. ``code/scripts/label_run.py``
 writes, in ``results/labels/``:
@@ -20,12 +20,12 @@ writes, in ``results/labels/``:
 - ``label_<label>_<model>_<run>.jsonl`` -- one row per attempt
 
 and ``label_summary_<label>_<run>.json`` in ``results/metrics/``. Like a
-scoring run (S13), a label run is extended or finished in stages: a resume
+scoring run, a label run is extended or finished in stages: a resume
 labels only speeches without a valid label, and refuses if the codebook, the
 prompt, the corpus or the model's settings changed.
 
 The provider call, retry policy, deadline and JSON extraction are scoring.py's,
-reused as they are; scoring.py itself is unchanged, so nothing that scored S8
+reused as they are; scoring.py itself is unchanged, so nothing that scored the sample
 moved.
 """
 
@@ -73,12 +73,9 @@ from src.scoring import (
 
 # --- models ----------------------------------------------------------------
 
-#: The label pass's own specs, kept apart from MODEL_SPECS so the scoring specs
-#: stay exactly as S8 used them. Derived from them, so the endpoint and key stay
-#: in one place. DeepSeek runs with thinking DISABLED: the option is DeepSeek's
-#: documented toggle (api-docs.deepseek.com/guides/thinking_mode, read
-#: 2026-10-17), and `reasoning_effort` is not sent, because the docs do not say
-#: what it does with thinking off (L3). GPT-4o keeps JSON mode.
+#: The label pass's own specs, kept apart from MODEL_SPECS. Derived from them, so the
+#: endpoint and key stay in one place. DeepSeek runs with thinking disabled through its
+#: documented toggle.
 LABEL_MODEL_SPECS: dict[str, ModelSpec] = {
     "deepseek-flash": replace(
         MODEL_SPECS["deepseek-flash"],
@@ -136,8 +133,7 @@ class LabelResult:
     error: str | None = None
     served_model: str | None = None
     system_fingerprint: str | None = None
-    #: Output tokens spent reasoning; with thinking disabled this should be
-    #: none, so it is the evidence that the mode was actually off.
+    #: Output tokens spent reasoning; with thinking disabled this should be none.
     reasoning_tokens: int | None = None
 
     @property
@@ -192,7 +188,7 @@ async def label_one(
 ) -> LabelResult:
     """Label one speech with one model. Never raises -- failures become nulls.
 
-    The same call, retries and deadline as `scoring.score_one` (S14): three
+    The same call, retries and deadline as `scoring.score_one`: three
     attempts with back-off on transient errors, each abandoned after
     CALL_TIMEOUT_SECONDS. Token counts are kept on a truncation and on an
     answer outside the codebook, because those tokens were billed.
@@ -209,8 +205,7 @@ async def label_one(
     try:
         async for attempt in scoring._retrying():
             with attempt:
-                # Read through the module, so the deadline is the one scoring
-                # uses (and the one tests shorten).
+                # Read through the module, so the deadline is the one scoring uses.
                 timeout = scoring.CALL_TIMEOUT_SECONDS
                 try:
                     raw = await asyncio.wait_for(
@@ -514,8 +509,8 @@ def selection_ids(
 def count_prompt_tokens(prompts: list[str]) -> list[int]:
     """Input tokens of each rendered prompt, via tiktoken (OpenAI's tokenizer).
 
-    It only approximates DeepSeek's: on the S8 prompts DeepSeek billed about 3%
-    more input than tiktoken counted (S9). Used for the estimate only; the
+    It only approximates DeepSeek's: on the sample's prompts DeepSeek billed about 3%
+    more input than tiktoken counted. Used for the estimate only; the
     summary reports billed usage.
     """
     import tiktoken
@@ -558,8 +553,7 @@ def preflight(
 # --- the run manifest ----------------------------------------------------------
 
 #: Manifest keys that decide what a label means. A run resumes only if every one
-#: matches. Pricing is recorded but not compared: a price change does not
-#: change a label.
+#: matches. Pricing is recorded but not compared.
 LABEL_DEFINING_KEYS: tuple[str, ...] = (
     "codebook_version",
     "codebook",
@@ -602,7 +596,7 @@ def new_manifest(
         "model": model,
         **settings,
         "prompt_path": str(prompt_path),
-        # Logged in full, as for every scoring run (CLAUDE.md reproducibility).
+        # The prompt text, logged in full.
         "prompt_template": template,
         "corpus_path": str(corpus_path),
         "pricing": {model: MODEL_PRICING[model]},

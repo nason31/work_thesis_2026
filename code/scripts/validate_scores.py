@@ -15,8 +15,8 @@ both parties together and each alone. Read the within-party rows first --
 across parties, r mostly re-measures the party gap.
 
 This is the speech-level view, not the thesis's headline. Its intervals treat
-speeches as independent, which overstates the evidence (A1), so do not quote
-them. The headline (A5: member x Congress, within cells, intervals from a
+speeches as independent, which overstates the evidence, so do not quote
+them. The headline (member x Congress, within cells, intervals from a
 bootstrap over members) comes from validation_grid.py.
 
 All logic lives in code/src/validation.py; this is only the command line around it.
@@ -30,7 +30,7 @@ import json
 import sys
 from pathlib import Path
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import (

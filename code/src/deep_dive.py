@@ -2,7 +2,7 @@
 topic blocks, and who moved the parties.
 
 Feeds ``code/notebooks/08_deep_dive.ipynb``, on the `d100k` run and its labels
-(the same speeches as notebook 07, A6). Five analyses, each new beside what
+(the same speeches as notebook 07). Five analyses, each new beside what
 07 already shows:
 
 1. **Chamber control.** Who held the majority in each chamber, resolved by
@@ -23,7 +23,7 @@ Feeds ``code/notebooks/08_deep_dive.ipynb``, on the `d100k` run and its labels
 
 The rules of `analysis.py` hold: chambers are never pooled, every interval is
 clustered by member, and nothing here is final. Labels are not yet
-hand-checked (L4).
+hand-checked.
 """
 
 from __future__ import annotations
@@ -65,14 +65,12 @@ from src.validation_design import cluster_draws
 
 # --- constants -----------------------------------------------------------------
 
-# Majority party of each chamber per Congress, 107th-119th (independents
-# counted with the party they caucus with). House: history.house.gov, "Party
-# Divisions of the House of Representatives". Senate: the party divisions
-# senate.gov publishes ("Party Division", senate.gov/history/partydiv.htm),
-# checked on 2026-10-27 against the table that cites it, since senate.gov
-# refuses automated requests. SENATE_MAJORITY holds the Congresses with one
-# majority throughout; the two that changed hands are in
-# SENATE_MAJORITY_CHANGES and are resolved by the speech's date.
+# Majority party of each chamber per Congress, 107th to 119th (independents counted with
+# the party they caucus with). House: history.house.gov, "Party Divisions of the House
+# of Representatives". Senate: the party divisions senate.gov publishes
+# (senate.gov/history/partydiv.htm). SENATE_MAJORITY holds the Congresses with one
+# majority throughout; the two that changed hands are in SENATE_MAJORITY_CHANGES and are
+# resolved by the speech's date.
 HOUSE_MAJORITY: dict[int, str] = {
     107: "R", 108: "R", 109: "R",
     110: "D", 111: "D",
@@ -88,12 +86,11 @@ SENATE_MAJORITY: dict[int, str] = {
     119: "R",
 }  # fmt: skip
 
-# Each period runs from its date to the next one's (or the Congress's end).
-# 107th: 50-50, Vice President Gore deciding until 20 January 2001, then
-# Vice President Cheney; Jeffords left the Republicans and the Democrats
-# organized the Senate on 6 June 2001 (he announced it on 24 May). 117th:
-# Republicans until 20 January 2021, when Ossoff, Warnock and Padilla were
-# sworn in and Vice President Harris broke the 50-50 tie.
+# Each period runs from its date to the next one's (or the Congress's end). 107th:
+# 50-50, Vice President Gore deciding until 20 January 2001, then Vice President Cheney;
+# the Democrats organized the Senate on 6 June 2001 after Jeffords left the Republicans.
+# 117th: Republicans until 20 January 2021, when Ossoff, Warnock and Padilla were sworn
+# in and Vice President Harris broke the 50-50 tie.
 SENATE_MAJORITY_CHANGES: dict[int, tuple[tuple[dt.date, str], ...]] = {
     107: (
         (dt.date(2001, 1, 3), "D"),
@@ -106,17 +103,15 @@ SENATE_MAJORITY_CHANGES: dict[int, tuple[tuple[dt.date, str], ...]] = {
     ),
 }
 
-# The Stanford data code Arlen Specter (PA, Senate) as a Democrat from the
-# 109th Congress, but he left the Republicans only on 28 April 2009 (O13; his
-# 111th speeches are flagged as a party switch, D23). His miscoded speeches
-# are the ones labelled D before that date. Identified by Voteview's bioname,
-# which the crosswalk matched on every one of them; the speakerid changes
-# every Congress and Stanford's last_name has OCR variants.
+# The Stanford data code Arlen Specter (PA, Senate) as a Democrat from the 109th
+# Congress, but he left the Republicans only on 28 April 2009. His miscoded speeches are
+# the ones labelled D before that date. Identified by Voteview's bioname, which the
+# crosswalk matched on every one of them.
 SPECTER_BIONAME_PREFIX: str = "SPECTER,"
 SPECTER_SWITCH_DATE: dt.date = dt.date(2009, 4, 28)
 
-# A party x block x Congress x chamber cell with fewer policy debates is
-# reported before the topic model is read (deep dive, analysis 3).
+# A party x block x Congress x chamber cell with fewer policy debates is reported before
+# the topic model is read.
 TOPIC_MIN_CELL: int = 30
 
 # Bootstrap draws over members for the two decompositions; seeded with
@@ -130,8 +125,7 @@ DECOMPOSITION_COMPARISONS: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] = 
     "107–114→115–119": (tuple(range(107, 115)), tuple(range(115, 120))),
 }
 
-# Base and comparison Congress of the per-block test of the topic model: the
-# 118th is the last complete Congress.
+# Base and comparison Congress of the per-block test of the topic model.
 TOPIC_TEST_CONGRESSES: tuple[int, int] = (107, 118)
 
 # Windows of the cumulative replacement decomposition, first and last Congress.
@@ -333,7 +327,7 @@ def check_reproduces(
 
 
 def specter_miscoded(frame: pd.DataFrame) -> pd.Series:
-    """Speeches by Specter labelled D before his switch (O13, D23)."""
+    """Speeches by Specter labelled D before his switch."""
     names = frame["bioname"].astype("string").fillna("")
     dates = pd.to_datetime(frame["date"]).dt.date
     return (
@@ -345,7 +339,7 @@ def specter_miscoded(frame: pd.DataFrame) -> pd.Series:
 
 
 def robustness_samples(frame: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    """The speech sets of the robustness check: all, and two left out (D23, O13)."""
+    """The speech sets of the robustness check: all, and two left out."""
     switch = frame["party_switch"].astype("boolean").fillna(False).astype(bool)
     return {
         "all speeches": frame,
@@ -530,7 +524,7 @@ def block_cells(policy: pd.DataFrame, value: str = "ideology") -> pd.DataFrame:
     ``share`` is the block's share of the party's policy debates in that
     chamber and Congress -- a sample share within the cell, which estimates the
     cell's corpus share because every cell is drawn at random with the same
-    quota (S11).
+    quota.
     """
     data = policy.dropna(subset=[value, "topic_block"])
     grouped = data.groupby(["chamber", "party", "congress_number", "topic_block"])[
@@ -733,7 +727,7 @@ def chamber_membership(path: Path = DW_NOMINATE_MEMBERS) -> pd.DataFrame:
     One row per ICPSR, Congress and chamber (``H``/``S``), with ``party``
     from Voteview's party code (D 100, R 200; others, such as independents,
     null). Membership is actual service, not presence in the sample.
-    Non-voting delegates are left out, as they are from the corpus (D10).
+    Non-voting delegates are left out, as they are from the corpus.
     """
     voteview = load_voteview(path)
     voteview = voteview[~voteview["state_abbrev"].isin(DELEGATE_STATES)]
@@ -967,7 +961,7 @@ def turnover_robustness(
     """`cumulative_turnover` on each speech set of `robustness_samples`.
 
     A member the data relabel without a new ICPSR -- Specter, coded D from the
-    109th on the Stanford side (O13), and the other Stanford switchers (D23) --
+    109th on the Stanford side, and the other Stanford switchers --
     stays a "stayer" across the relabelling, so their move counts as
     adaptation of both parties rather than as exit and entry. Point estimates
     only; the main decomposition keeps every speech, to match notebook 07.
@@ -1010,12 +1004,10 @@ def bootstrap_turnover(
 # =================================================================================
 # Notebook 09: extensions of the deep dive
 # =================================================================================
-#
-# Feeds ``code/notebooks/09_deep_dive_extensions.ipynb``, on the same `d100k`
-# run, labels and substantive speeches as notebook 08. Nothing above is
-# changed; the functions below are new and only call it. Nothing here fixes the
-# last Congress or year: they are read from the data, so a later scoring run
-# that reaches further needs only its run id.
+# Feeds ``code/notebooks/09_deep_dive_extensions.ipynb``, on the same `d100k` run,
+# labels and substantive speeches as notebook 08. The functions below are new and only
+# call the ones above. Nothing here fixes the last Congress or year: they are read from
+# the data.
 
 # --- constants ---------------------------------------------------------------------
 
@@ -1024,12 +1016,11 @@ EXTERNAL_DIR: Path = RAW_DIR / "external"
 COUNTYPRES_PATH: Path = EXTERNAL_DIR / "countypres_2000-2024.csv"
 PUBLIC_LAWS_PATH: Path = EXTERNAL_DIR / "public_laws_by_congress.csv"
 
-#: A Congress (or a year) counts as complete once the data reach 1 December of
-#: its last year: Congress rarely sits in the last weeks of December.
+#: A Congress (or a year) counts as complete once the data reach 1 December of its last
+#: year.
 COMPLETE_FROM: tuple[int, int] = (12, 1)
 
-#: Fixed list of events, set before any result was seen (A8): date and the
-#: topic codes (L2) the event is about.
+#: Fixed list of events: date and the topic codes the event is about.
 EVENTS: dict[str, tuple[dt.date, tuple[str, ...]]] = {
     "9/11": (dt.date(2001, 9, 11), ("defense_foreign",)),
     "Iraq War": (dt.date(2003, 3, 20), ("defense_foreign",)),
@@ -1049,20 +1040,14 @@ EVENT_MIN_DAYS: int = 91
 EVENT_QUARTER_DAYS: int = 91
 EVENT_QUARTERS: int = 4
 
-#: Minimum substantive speeches for a member x Congress unit (A3, A5).
+#: Minimum substantive speeches for a member x Congress unit.
 MEMBER_MIN_SPEECHES: int = 10
 
 #: Robustness definition of a moderate: a member mean this close to 0.
 CENTRIST_BAND: float = 0.2
 
-#: Keyword lists (A8), fixed before any result was seen. Whole words or phrases,
-#: case ignored; inflections are written out. ``other_party`` is per speaker
-#: party, in OTHER_PARTY_TERMS. The hand check (HALT 2, 50 hits a list) failed
-#: two first lists: ``presidential_power`` (40% true hits: "unconstitutional"
-#: is mostly about laws and courts, "power grab" and "abuse of power" often
-#: about Congress) is dropped; ``hostility`` (60%: "radical" and "extremist"
-#: often non-political or about terrorism) is replaced by targeted phrases and
-#: checked again (``deepdive_keyword_check_hostility_v2.csv``).
+#: Keyword lists. Whole words or phrases, case ignored; inflections are written out.
+#: ``other_party`` is per speaker party, in OTHER_PARTY_TERMS.
 KEYWORD_LISTS: dict[str, tuple[str, ...]] = {
     "cooperation": (
         "bipartisan", "bipartisanship", "compromise", "compromises",
@@ -1181,7 +1166,7 @@ def load_corpus_keyword_hits(
     matched, so the whole text never sits in memory. Adds ``member_key``
     (as `analysis.load_scored_run`: the career-long ICPSR from the crosswalk,
     else the source-native id; the corpus's own ``icpsr`` is not the Voteview
-    join key, D21) and the presidency.
+    join key) and the presidency.
     """
     columns = [
         "speech_id", "date", "member_id", "party", "chamber", "congress_number",
@@ -1474,7 +1459,7 @@ def cohort_extremity(
     ``members`` is `analysis.add_background` output with ``value`` (extremity
     relative to the speaker's party, chamber and Congress, taken over all
     speeches). Kept: speeches in the speaker's first Congress
-    (``first_congress``, any chamber, A4), from ``first`` on, without the ICPSRs
+    (``first_congress``, any chamber), from ``first`` on, without the ICPSRs
     in ``exclude_icpsr``. Means per chamber, party and cohort, clustered by
     member, as `analysis.cell_means` (``cohort`` = the first Congress).
     """
@@ -1600,7 +1585,7 @@ def person_service(path: Path = DW_NOMINATE_MEMBERS) -> pd.DataFrame:
     """Who served in which Congress and chamber, 107th-119th, as a person.
 
     One row per ICPSR, Congress and chamber, with ``person``: the bioguide id,
-    or the ICPSR where Voteview has none. Delegates are left out (D10).
+    or the ICPSR where Voteview has none. Delegates are left out.
     """
     voteview = load_voteview(path)
     voteview = voteview[~voteview["state_abbrev"].isin(DELEGATE_STATES)]
@@ -1839,7 +1824,7 @@ def keyword_opposition_effects(
 ) -> pd.DataFrame:
     """Out of the White House against in, net of the trend, per list.
 
-    Notebook 07's model A (A6) on the 0/1 hit flag: per chamber and party, OLS
+    Notebook 07's model A on the 0/1 hit flag: per chamber and party, OLS
     on the Congress number and ``opposition``, member-clustered. The
     ``opposition`` coefficient is the difference in the share of speeches
     with a hit.
@@ -2168,21 +2153,21 @@ EVENT_STUDY_REFERENCE: int = -1
 #: party) to high (stronghold of their own).
 OWN_MARGIN_TERCILES: tuple[str, ...] = ("low", "middle", "high")
 
-#: Bands of |member mean| that count as near the centre (analysis 9); 0.2 is
-#: notebook 09's (CENTRIST_BAND).
+#: Bands of |member mean| that count as near the centre; 0.2 is notebook 09's
+#: (CENTRIST_BAND).
 CENTRIST_BANDS: tuple[float, ...] = (0.15, CENTRIST_BAND, 0.25)
 
-# Voteview codes independents 328. As in the corpus (D2, D18), each counts with
-# the party they caucus with: the speech-side rules (CAUCUS_PARTY via the
-# crosswalk, GOVINFO_CAUCUS_PARTY) plus two members who never appear as "I" in
-# the corpus but do in Voteview, keyed on bioguide id. Excluded, as in the
-# corpus: no caucus (D8, D18). A 328 member no rule covers stops the build (D4).
+# Voteview codes independents 328. Each counts with the party they caucus with: the
+# speech-side rules (CAUCUS_PARTY via the crosswalk, GOVINFO_CAUCUS_PARTY) plus two
+# members who never appear as "I" in the corpus but do in Voteview, keyed on bioguide
+# id. A member without a caucus is excluded, as in the corpus. A 328 member no rule
+# covers stops the build.
 VOTEVIEW_EXTRA_CAUCUS: dict[str, str] = {
     "G000280": "R",  # Virgil Goode (VA, House, 107th): Independent, caucused R
-    "K000401": "R",  # Kevin Kiley (CA, House, 119th): caucuses R (D18)
+    "K000401": "R",  # Kevin Kiley (CA, House, 119th): caucuses R
 }
 VOTEVIEW_EXCLUDED: frozenset[str] = frozenset(
-    {"B001237"}  # Dean Barkley (MN, Senate, 107th): no caucus (D8)
+    {"B001237"}  # Dean Barkley (MN, Senate, 107th): no caucus
 )
 
 #: Voteview cast codes: 1-3 yea (yea, paired yea, announced yea), 4-6 nay;
@@ -2194,8 +2179,8 @@ CAST_NAY: tuple[int, ...] = (4, 5, 6)
 #: this, or at most one minus it.
 NEAR_UNANIMOUS: float = 0.9
 
-#: Roll calls that aim to undo something: whole words in vote_desc,
-#: vote_question or dtl_desc, case ignored. "rescission(s)" deliberately not.
+#: Roll calls that aim to undo something: whole words in vote_desc, vote_question or
+#: dtl_desc, case ignored. "rescission(s)" are not included.
 ROLLCALL_UNDO_TERMS: tuple[str, ...] = (
     "repeal", "repeals", "repealed", "repealing",
     "disapproval", "disapproving",
@@ -2203,24 +2188,23 @@ ROLLCALL_UNDO_TERMS: tuple[str, ...] = (
     "nullify", "nullifies", "nullified",
 )  # fmt: skip
 ROLLCALL_TEXT_COLUMNS: tuple[str, ...] = ("vote_desc", "vote_question", "dtl_desc")
-#: Blanked before matching (decided at HALT 2, 2026-11-03, from the hand
-#: check): disapprovals of arms sales and exports, of a presidential report,
-#: and resolutions that only express disapproval. Each phrase is anchored on
-#: the disapproval it qualifies, so blanking it removes that hit.
+#: Blanked before matching: disapprovals of arms sales and exports, of a presidential
+#: report, and resolutions that only express disapproval. Each phrase is anchored on the
+#: disapproval it qualifies.
 ROLLCALL_UNDO_EXCLUDE: tuple[str, ...] = (
     r"disapprov\w*\s+(?:of\s+)?(?:the\s+|a\s+)?proposed\s+(?:foreign\s+military\s+sales?|exports?|sales?)",
     r"disapprov\w*\s+(?:of\s+)?(?:the\s+|a\s+)?presidential\s+report",
     r"expressing\s+(?:its\s+|the\s+)?disapproval",
 )
-#: Congressional Review Act resolutions as the brief names them, by the title
-#: the Act prescribes (kept to show what the wider rule adds).
+#: Congressional Review Act resolutions as the brief names them, by the title the Act
+#: prescribes.
 CRA_TITLE_PATTERN: re.Pattern = re.compile(
     r"providing\s+for\s+congressional\s+disapproval\s+under\s+chapter\s+8\s+of\s+title\s+5",
     re.IGNORECASE,
 )
-#: The wider rule (HALT 2): a joint resolution whose text, after the
-#: exclusions, names chapter 8 of title 5, or a disapproval with "rule" within
-#: 40 characters after it; not a disapproval of an act of the DC Council.
+#: The wider rule: a joint resolution whose text, after the exclusions, names chapter 8
+#: of title 5, or a disapproval with "rule" within 40 characters after it; not a
+#: disapproval of an act of the DC Council.
 CRA_RULE_PATTERN: re.Pattern = re.compile(
     r"chapter\s+8\s+of\s+title\s+5|(?:congressional\s+disapproval|disapproving).{0,40}?\brule\b",
     re.IGNORECASE | re.DOTALL,
@@ -2997,7 +2981,7 @@ def cohort_vs_continuing(
     Congress.
 
     ``members`` is `analysis.add_background` output. A speech is ``new`` when
-    its Congress is the speaker's first in either chamber (A4), else
+    its Congress is the speaker's first in either chamber, else
     continuing; from ``first`` on; the ICPSRs in ``exclude_icpsr`` are left
     out entirely (as `cohort_extremity`). The difference new - continuing in
     ``value`` comes from `within_cell_ols` within party x chamber x Congress,
@@ -3094,8 +3078,8 @@ def centrist_table(
 def load_rollcalls(
     path: Path = ROLLCALLS_PATH, first: int = 107, last_date: object = GOVINFO_END_DATE
 ) -> pd.DataFrame:
-    """House and Senate roll calls from Congress ``first`` to ``last_date``
-    (as D15), with the columns the analyses need and ``chamber`` as H/S."""
+    """House and Senate roll calls from Congress ``first`` to ``last_date``,
+    with the columns the analyses need and ``chamber`` as H/S."""
     columns = ["congress", "chamber", "rollnumber", "date", "bill_number",
                "vote_result", "vote_desc", "vote_question", "dtl_desc"]  # fmt: skip
     text = {c: str for c in ("bill_number", "vote_result", *ROLLCALL_TEXT_COLUMNS)}
@@ -3115,9 +3099,9 @@ def voteview_caucus_party(
     """Party of every Voteview member record, 107th on, independents assigned.
 
     One row per Congress, chamber (H/S) and ICPSR: ``party`` D or R, ``rule``
-    (``party code``, ``caucus`` for an independent assigned as in D2/D18, or
+    (``party code``, ``caucus`` for an independent assigned to the party they caucus with, or
     ``excluded``, party null) and ``independent`` (Voteview code 328).
-    Delegates are left out (D10). Caucus rules by bioguide id: the corpus's
+    Delegates are left out. Caucus rules by bioguide id: the corpus's
     Stanford rules (CAUCUS_PARTY, reached through the crosswalk), its govinfo
     rules (GOVINFO_CAUCUS_PARTY) and VOTEVIEW_EXTRA_CAUCUS.
 
@@ -3463,13 +3447,12 @@ def cra_resolutions(flagged: pd.DataFrame) -> pd.DataFrame:
 #: Bills and joint resolutions -- the measures that can become law. Simple and
 #: concurrent resolutions (HRES, SRES, HCONRES, SCONRES) cannot.
 LAW_MEASURE_PATTERN: re.Pattern = re.compile(r"^(?:HR|S|HJRES|SJRES)\d+$")
-#: Final-passage questions (case ignored): passage, suspension and passage,
-#: concurring in or agreeing to the other chamber's amendments, conference
-#: reports, the Senate's vote on a joint resolution, veto overrides. A
-#: question that also matches FINAL_PASSAGE_EXCLUDE is a procedural motion.
-#: A motion to suspend the rules and pass (the House's fast track for measures
-#: with a two-thirds majority; the typo "Supend" included, A9). Defined once and
-#: used in FINAL_PASSAGE_PATTERN and SUSPENSION_PATTERN.
+#: Final-passage questions (case ignored): passage, suspension and passage, concurring
+#: in or agreeing to the other chamber's amendments, conference reports, the Senate's
+#: vote on a joint resolution, veto overrides. A question that also matches
+#: FINAL_PASSAGE_EXCLUDE is a procedural motion. A motion to suspend the rules and pass
+#: is the House's fast track for measures with a two-thirds majority (the typo "Supend"
+#: is included). Defined once and used in FINAL_PASSAGE_PATTERN and SUSPENSION_PATTERN.
 SUSPENSION_RULE: str = r"sus?pend (?:the )?rules and pass\b"
 SUSPENSION_PATTERN: re.Pattern = re.compile(SUSPENSION_RULE, re.IGNORECASE)
 FINAL_PASSAGE_PATTERN: re.Pattern = re.compile(
@@ -3687,9 +3670,8 @@ ELECTION_YEARS: tuple[int, ...] = tuple(range(2002, 2025, 2))
 #: An election x chamber x party x period cell with fewer speeches is kept and
 #: marked (†).
 ELECTION_MIN_CELL: int = 30
-#: Fewer members speaking in both windows (on a side) leave no clustered
-#: standard error to speak of: with one, the change is fitted exactly and the
-#: SE collapses towards 0. Such an estimate is left null, with a note.
+#: Estimates with fewer members speaking in both windows (on a side) than this are left
+#: null, with a note.
 ELECTION_MIN_MEMBERS_BOTH: int = 2
 
 
@@ -3737,8 +3719,8 @@ def election_outcomes(years: Sequence[int] = ELECTION_YEARS) -> pd.DataFrame:
 
 def corpus_sitting_days(corpus: Path = CORPUS_PATH) -> pd.DataFrame:
     """Every chamber x day with at least one speech in the corpus, and its source:
-    the days the Record shows each chamber sitting (decided at HALT 1 of 4c,
-    2026-11-06, over the days of a scored sample)."""
+    the days the Record shows each chamber sitting (not only the days of a
+    scored sample)."""
     days = pd.read_parquet(corpus, columns=["date", "chamber", "source"])
     days["day"] = pd.to_datetime(days["date"]).dt.date
     return (
@@ -3757,8 +3739,8 @@ def post_election_windows(
     day to the end of the Congress (the lame duck). Before: as many sitting
     days, the last ones before election day, never before the Congress began.
     With ``cut_at_break`` the before window also stays on the election's side
-    of the 2016-09-10 source break, so it can be shorter (decided at HALT 1 of
-    4c: 2016 in the House); ``short_before`` marks that. ``before_days`` and
+    of the 2016-09-10 source break, so it can be shorter (2016 in the House);
+    ``short_before`` marks that. ``before_days`` and
     ``after_days`` hold the days.
     """
     rows = []
@@ -3962,8 +3944,8 @@ def flag_small_election_cells(
 
 
 # =================================================================================
-# The final run (docs/decisions.md A11): the opposition's tone per presidency, the
-# days before an inauguration, the keyword lists as a table
+# The final run: the opposition's tone per presidency, the days before an inauguration,
+# the keyword lists as a table
 # =================================================================================
 
 _NUMERALS = ("I", "II", "III", "IV")
@@ -4046,17 +4028,14 @@ def opposition_escalation(tone_cells: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-#: The days of a new Congress before the inauguration at noon on 20 January:
-#: 3 to 19 January (inclusive). `PRESIDENTS_BY_CONGRESS` gives a Congress one
-#: president, so on these days ``in_opposition`` already follows the incoming
-#: one. The 20th is kept: the presidency changes at noon and the Senate
-#: usually sits after the inauguration that day.
+#: The days of a new Congress before the inauguration at noon on 20 January: 3 to 19
+#: January (inclusive). On these days ``in_opposition`` already follows the incoming
+#: president, since `PRESIDENTS_BY_CONGRESS` gives a Congress one president.
 PRE_INAUGURATION_DAYS: tuple[int, int] = (3, 19)
 #: The years in which a new president took office.
 NEW_PRESIDENT_YEARS: tuple[int, ...] = (2001, 2009, 2017, 2021, 2025)
-#: The January robustness check (A11): A drops the days in the two years A9
-#: names (2001, 2021: the White House and the Senate majority change in the
-#: same weeks); B in every year with a new president.
+#: The January robustness check: A drops the days in 2001 and 2021 (the White House and
+#: the Senate majority change in the same weeks); B in every year with a new president.
 JANUARY_VARIANTS: dict[str, tuple[int, ...]] = {
     "A: 2001, 2021": (2001, 2021),
     "B: 2001, 2009, 2017, 2021, 2025": NEW_PRESIDENT_YEARS,
@@ -4175,7 +4154,7 @@ def keyword_list_table(
     )
 
 
-# --- the A11 follow-up: majority against minority, saving tables ----------------------
+# --- majority against minority, saving tables ------------------------------------
 
 
 def majority_minority_tone(
@@ -4210,15 +4189,15 @@ def majority_minority_tone(
     return part[columns].sort_values(["congress_number", "role"]).reset_index(drop=True)
 
 
-#: [A9]'s rule for an existing table: equal columns, shape and text, and every
-#: number within these tolerances.
+#: The rule for an existing table: equal columns, shape and text, and every number
+#: within these tolerances.
 TABLE_RTOL: float = 1e-12
 TABLE_ATOL: float = 1e-15
 
 
 def table_difference(path: Path, table: pd.DataFrame) -> float | None:
     """The largest absolute difference between ``table`` and the CSV at
-    ``path`` under [A9]'s rule, or None if they differ beyond it (other
+    ``path`` under the table rule, or None if they differ beyond it (other
     columns, shape, dtypes or text, or a number outside `TABLE_RTOL` /
     `TABLE_ATOL`). ``table`` is compared as it would be written."""
     disk = pd.read_csv(path)
@@ -4242,7 +4221,7 @@ def save_tables(tables: Mapping[Path, pd.DataFrame]) -> pd.DataFrame:
     """Write the tables that do not exist yet; never rewrite an existing one.
 
     Every existing file is compared first: byte-identical, or equal under
-    [A9]'s rule (`table_difference`), and it is left as it is. If any
+    the table rule (`table_difference`), and it is left as it is. If any
     differs beyond that, nothing is written and the error names the files.
     Returns one row per path: ``status`` (``identical``, ``noise``,
     ``written``) and ``max_abs_diff``.
@@ -4262,7 +4241,7 @@ def save_tables(tables: Mapping[Path, pd.DataFrame]) -> pd.DataFrame:
             rows.append({"path": path, "status": "noise", "max_abs_diff": gap})
     if beyond:
         raise RuntimeError(
-            f"these tables differ beyond A9's rule, nothing written: {beyond}"
+            f"these tables differ beyond floating-point noise, nothing written: {beyond}"
         )
     for path, table in pending:
         table.to_csv(path, index=False)
@@ -4272,7 +4251,7 @@ def save_tables(tables: Mapping[Path, pd.DataFrame]) -> pd.DataFrame:
 
 
 # =================================================================================
-# Notebook 11: checks of the thesis's findings (docs/decisions.md A12)
+# Notebook 11: checks of the thesis's findings
 # =================================================================================
 
 # --- 1. speeches and votes, step by step ---------------------------------------------
@@ -4703,7 +4682,7 @@ def calm_speeches(frame: pd.DataFrame, value: str = "tone") -> pd.DataFrame:
     chamber over the whole period (all Congresses and both parties together).
 
     A check, not an estimate: losing power raises tone, so the calm speeches
-    of the side that lost are a selected group (A12).
+    of the side that lost are a selected group.
     """
     median = frame.groupby("chamber")[value].transform("median")
     return frame[frame[value] < median]

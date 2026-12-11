@@ -1,7 +1,7 @@
 """Tests for the corpus member -> DW-NOMINATE (Voteview ICPSR) crosswalk.
 
 Fixtures are synthetic and built in-process. Each reproduces a case found when
-probing the real data on 2026-09-29 (docs/decisions.md D21-D24): compound
+probing the real data on 2026-09-29: compound
 surnames the Stanford side cuts to their last word (JACKSON LEE -> LEE), OCR
 spelling variants, same-surname members told apart only by party, same-surname
 same-party members (the Sanchez sisters), party switchers Voteview gives two

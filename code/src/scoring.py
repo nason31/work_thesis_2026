@@ -3,7 +3,7 @@
 Provider wiring, prompt rendering, response parsing and retry logic. The pilot
 (`code/scripts/pilot_run.py`) and any later sampled run import this, so the
 clients exist in one place rather than being copied. There is no full-corpus
-run (docs/decisions.md S11).
+run.
 
 Each call asks one model for a JSON object with an ideological position, a tone
 score and a short justification. What comes back is validated against the range
@@ -55,20 +55,15 @@ from src.config import (
 #: Placeholder in the prompt template that receives the speech text.
 SPEECH_PLACEHOLDER = "{speech_text}"
 
-#: Max tokens for the answer. The prompt asks for two floats and 1-2 sentences,
-#: so this is ample for an instruction-following model.
+#: Max tokens for the answer (two floats and 1-2 sentences).
 MAX_OUTPUT_TOKENS = 1024
 
-#: Reasoning models need far more headroom, because their reasoning tokens are
-#: spent from the SAME budget as the answer. At 1024 on a 623-word speech,
-#: the DeepSeek reasoner used the entire cap reasoning and returned empty content
-#: with finish_reason="length". Raising the cap also costs LESS: given room to
-#: finish, it reasoned to a natural stop in 486 tokens instead of being
-#: truncated at 1024. Billing is on tokens used, not the cap.
+#: Reasoning models need far more headroom: their reasoning tokens are spent from the
+#: same budget as the answer. Billing is on tokens used, not the cap.
 REASONING_MAX_OUTPUT_TOKENS = 8192
 
 #: The answer shape, as a JSON schema. Anthropic enforces it server-side via
-#: `output_config.format`, so the reply is valid JSON by construction.
+#: `output_config.format`.
 RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "json_schema",
     "schema": {
@@ -98,8 +93,7 @@ class ModelSpec:
     supports_json_schema: bool = False
     #: Output cap. Reasoning models need headroom for reasoning tokens.
     max_output_tokens: int = MAX_OUTPUT_TOKENS
-    #: Extra arguments sent with every call. Recorded in the run manifest,
-    #: because they change what the model does.
+    #: Extra arguments sent with every call. Recorded in the run manifest.
     request_options: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -112,20 +106,18 @@ class ModelSpec:
         return "provider default"
 
 
-#: Keyed by the entries of ENSEMBLE_MODELS in config.py. Change models there.
+#: Keyed by the entries of ENSEMBLE_MODELS in config.py.
 MODEL_SPECS: dict[str, ModelSpec] = {
     "deepseek-flash": ModelSpec(
         model="deepseek-flash",
         provider="openai_compatible",
         api_key_env="DEEPSEEK_API_KEY",
         base_url="https://api.deepseek.com",
-        # JSON mode is not used: the answer is parsed out of the content, as for
-        # every run so far, so the scored output is produced the same way.
+        # JSON mode is not used: the answer is parsed out of the content.
         supports_json_mode=False,
         # Reasoning is billed from the same budget as the answer.
         max_output_tokens=REASONING_MAX_OUTPUT_TOKENS,
-        # Thinking mode at high effort. Both are DeepSeek's defaults today;
-        # pinned so a changed default cannot silently change the scores (M3b).
+        # Thinking mode at high effort (DeepSeek's defaults, pinned explicitly).
         request_options={
             "reasoning_effort": "high",
             "extra_body": {"thinking": {"type": "enabled"}},
@@ -141,8 +133,7 @@ MODEL_SPECS: dict[str, ModelSpec] = {
         model="claude-sonnet-4-6",
         provider="anthropic",
         api_key_env="ANTHROPIC_API_KEY",
-        # Server-enforced schema. Prefill, the pre-structured-outputs way to
-        # force JSON, returns a 400 on current Claude models.
+        # Server-enforced schema.
         supports_json_schema=True,
     ),
 }
@@ -159,8 +150,7 @@ class ScoreResult:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     error: str | None = None
-    #: The model id the provider says answered. A model name can be repointed
-    #: by the provider, so the requested name alone does not say this.
+    #: The model id the provider says answered.
     served_model: str | None = None
     #: OpenAI-compatible backends' build identifier; None for Anthropic.
     system_fingerprint: str | None = None
@@ -284,8 +274,7 @@ def _as_score(
         raise ScoreParseError(f"{field} is not a number: {value!r}")
     low, high = bounds
     if not low <= value <= high:
-        # Deliberately not clipped: a model outside the stated scale is a
-        # finding about the model, and clipping would hide it.
+        # Not clipped: an out-of-range score counts as a failed call.
         raise ScoreParseError(f"{field}={value} outside [{low}, {high}]")
     return float(value)
 
@@ -330,8 +319,7 @@ def build_clients(
     return clients
 
 
-#: Transient failures worth retrying. Anything else is a real error and should
-#: surface immediately rather than being retried three times.
+#: Transient failures worth retrying. Anything else surfaces immediately.
 RETRYABLE = (
     CallTimeoutError,
     openai.RateLimitError,
@@ -385,9 +373,8 @@ async def _call_openai_compatible(
         reasoning_tokens=getattr(details, "reasoning_tokens", None),
     )
 
-    # Say so explicitly. A reasoning model that runs out of budget returns
-    # empty content, which would otherwise surface as a confusing "no JSON
-    # object in response: ''".
+    # A reasoning model that runs out of budget returns empty content; say so
+    # explicitly.
     if choice.finish_reason == "length":
         raise TruncatedResponseError(
             f"{spec.model} hit its {spec.max_output_tokens}-token cap before "
@@ -457,9 +444,8 @@ async def score_one(
     try:
         async for attempt in _retrying():
             with attempt:
-                # Our own deadline: the SDK's timeout did not fire on a call
-                # that hung for 20 minutes (S14). Tokens of an abandoned call
-                # are unknown, so they cannot be recorded.
+                # Our own deadline for the call. Tokens of an abandoned call are
+                # unknown, so they are not recorded.
                 try:
                     raw = await asyncio.wait_for(
                         call(spec, client, prompt), timeout=CALL_TIMEOUT_SECONDS

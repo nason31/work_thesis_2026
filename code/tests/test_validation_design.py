@@ -1,4 +1,4 @@
-"""Tests for the validation design comparison (O9, A5): which speeches, which
+"""Tests for the validation design comparison: which speeches, which
 units, the within-cell statistic, the member bootstrap, reliability, and the
 change diagnostic.
 
@@ -77,7 +77,7 @@ def _rule_frame() -> pd.DataFrame:
     [
         ("none", ["a", "b", "c", "d", "g"]),
         ("zero_score", ["a", "c", "g"]),
-        ("labels", ["a", "d"]),  # A3: procedural, ceremonial and unlabelled out
+        ("labels", ["a", "d"]),  # procedural, ceremonial and unlabelled out
     ],
 )
 def test_each_procedural_rule_keeps_its_speeches(rule: str, kept: list[str]) -> None:

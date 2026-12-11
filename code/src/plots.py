@@ -1,8 +1,8 @@
 """Figures for the analysis of a scoring run.
 
 In every time-series panel House and Senate are drawn side by side, never
-pooled (O8), and presidential terms are shaded behind the data. The 2016-09-10
-source break is not drawn (docs/decisions.md A10): the 114th Congress, which
+pooled, and presidential terms are shaded behind the data. The 2016-09-10
+source break is not drawn: the 114th Congress, which
 holds both sources, is named in the text that accompanies a figure instead.
 
 Colours follow the dataviz method (validated for colour-blind readers, all
@@ -28,9 +28,8 @@ PARTY_COLORS = {"D": "#2a78d6", "R": "#e34948"}
 PARTY_NAMES = {"D": "Democrats", "R": "Republicans"}
 #: Assigned to a run's models in order; never cycled.
 MODEL_PALETTE = ("#eb6834", "#4a3aa7")
-#: Speech types (SPEECH_TYPES order): categorical slots 2-7, skipping the party
-#: blue and red. Validated adjacent-pair safe for colour-blind readers in this
-#: order; three sit under 3:1 contrast, so every line is also labelled directly.
+#: Speech types (SPEECH_TYPES order): categorical slots 2-7, skipping the party blue and
+#: red. Every line is also labelled directly.
 SPEECH_TYPE_PALETTE = ("#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6")
 #: Topic blocks (TOPIC_BLOCKS order): the first five of the same slots, so the
 #: adjacent pairs stay the validated ones.
@@ -347,7 +346,7 @@ def plot_validation(
 
     Top row: each unit's mean score against its benchmark, both parties -- the
     party gap dominates it. Bottom row: both taken relative to the unit's
-    party x chamber x Congress cell, the validation the thesis reports (A5).
+    party x chamber x Congress cell, the validation the thesis reports.
     ``units_by_set`` holds `validation_design.within_cell` tables (``party``,
     ``score``, ``bench``, ``score_within``, ``bench_within``); ``results_by_set``
     the matching `validation_design.design_row` results. The r written on each

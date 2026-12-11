@@ -1,7 +1,7 @@
-"""Figure: what the 208-speech three-model pilot (P6, run 20261003T100851Z) cost per model.
+"""Figure: what the 208-speech three-model pilot (run 20261003T100851Z) cost per model.
 
 Reads only the committed run summary; no API calls. Costs are at the prices
-configured when the pilot ran, so DeepSeek is overstated (docs/decisions.md M3b).
+configured when the pilot ran, so DeepSeek is overstated.
 """
 
 import json

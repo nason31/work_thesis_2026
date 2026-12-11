@@ -360,7 +360,7 @@ def test_a_model_without_request_options_sends_none() -> None:
 
 
 def test_the_manifest_records_each_models_request_options() -> None:
-    """They change what the model does, so a resume must see them (S13)."""
+    """They change what the model does, so a resume must see them."""
     from src.config import ENSEMBLE_MODELS
 
     models = model_manifest(specs_for(ENSEMBLE_MODELS))
@@ -428,7 +428,7 @@ def test_retired_model_is_gone_from_the_ensemble() -> None:
 
 
 def test_the_legacy_deepseek_alias_is_gone_from_the_ensemble() -> None:
-    """`deepseek-reasoner` is past its announced retirement (M3b)."""
+    """`deepseek-reasoner` is past its announced retirement."""
     from src.config import ENSEMBLE_MODELS
 
     assert "deepseek-reasoner" not in ENSEMBLE_MODELS
@@ -614,7 +614,7 @@ def test_ensemble_covers_every_sampled_speech() -> None:
 
 
 def test_manifest_records_each_models_own_output_cap() -> None:
-    """The cap decides whether a reasoning model answers at all (S10).
+    """The cap decides whether a reasoning model answers at all.
 
     A reasoner spends its reasoning from the same budget as its answer, so the
     run record must say which cap each model ran with -- not a shared default.

@@ -1,4 +1,4 @@
-"""Compare the DW-NOMINATE validation designs; report the headline (decisions A5).
+"""Compare the DW-NOMINATE validation designs; report the headline.
 
 Usage (from the repo root):
 
@@ -32,7 +32,7 @@ import json
 import sys
 from pathlib import Path
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np

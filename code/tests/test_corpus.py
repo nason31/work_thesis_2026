@@ -559,8 +559,7 @@ def test_limit_caps_rows_read(tmp_path: Path) -> None:
 
 
 def test_stanford_build_defaults_to_the_stanford_paths() -> None:
-    # corpus.parquet is the merged corpus; the Stanford side must never land
-    # there by default, or `make stanford` would silently replace the merge.
+    # corpus.parquet is the merged corpus; the Stanford side must never default to it.
     build_defaults = inspect.signature(build_stanford_corpus).parameters
     write_defaults = inspect.signature(BuildStats.write).parameters
 

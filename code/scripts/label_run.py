@@ -1,6 +1,6 @@
 """Label speeches by speech type and policy topic, in stages.
 
-A pass separate from scoring (docs/decisions.md L1-L5). One model per run,
+A pass separate from scoring. One model per run,
 deepseek-flash with thinking disabled by default; GPT-4o is the agreement
 check on the hand-checked subsample. The speeches are those of a scoring run
 (``--from-run``) or of a file (``--ids-file``: one id per line, or a CSV with a
@@ -17,9 +17,9 @@ Usage (from the repo root):
     python code/scripts/label_run.py --resume <timestamp> \\
         --from-run 20261003T110419Z                        # extend to all 5,200
 
-`--concurrency N` keeps N speeches in flight at once (S17; default 1). The run
+`--concurrency N` keeps N speeches in flight at once (default 1). The run
 stops if DeepSeek answers from another model build than the run's earlier
-answers (S18).
+answers.
 
 `--dry-run` selects and prices what is left, then stops: no API key needed, no
 call, no file written. `--resume` alone finishes a run (retries its failures);
@@ -28,7 +28,7 @@ already labelled. It refuses if the codebook, the prompt, the corpus or the
 model's settings changed.
 
 Spending always asks for a typed "yes". There is deliberately no flag to skip
-it (docs/decisions.md E7).
+it.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import (
@@ -141,7 +141,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--concurrency",
         type=int,
         default=DEFAULT_CONCURRENCY,
-        help=f"speeches in flight at once (default {DEFAULT_CONCURRENCY}; S17)",
+        help=f"speeches in flight at once (default {DEFAULT_CONCURRENCY})",
     )
     parser.add_argument(
         "--dry-run",
@@ -217,8 +217,8 @@ def print_preflight(estimate: Mapping[str, Any], model: str) -> None:
             f"{'$' + format(m['cost_per_1000_speeches_usd'], '.3f'):>11}"
         )
     print(
-        "\n  An estimate: tiktoken approximates DeepSeek's tokenizer (~3% under,\n"
-        "  S9), output is assumed until a pilot measures it, and DeepSeek is\n"
+        "\n  An estimate: tiktoken approximates DeepSeek's tokenizer (~3% under),\n"
+        "  output is assumed until a pilot measures it, and DeepSeek is\n"
         "  priced at its peak rate (off-peak is half)."
     )
 
@@ -303,15 +303,15 @@ async def label_all(
 ) -> bool:
     """Label each pending speech, appending each row as it lands.
 
-    Up to ``concurrency`` speeches are in flight at once (S17), taken in order
-    by that many workers; at 1 this is the sequential loop of the first runs.
-    Rows are flushed one by one, so a crash keeps everything already paid for
-    and ``--resume`` carries on from there.
+       Up to ``concurrency`` speeches are in flight at once, taken in order
+       by that many workers; at 1 this is the sequential loop of the first runs.
+       Rows are flushed one by one, so a crash keeps everything already paid for
+       and ``--resume`` carries on from there.
 
-    An answer the ``guard`` rejects -- the model answering from another build
-    (S18) -- is written as a failure, its labels kept aside under
-    ``rejected_answer``, and no further speech is started. Returns False if
-    that happened.
+       An answer the ``guard`` rejects -- the model answering from another build
+    -- is written as a failure, its labels kept aside under
+       ``rejected_answer``, and no further speech is started. Returns False if
+       that happened.
     """
     owed = set(pending)
     todo = [speech for speech in speeches if speech["speech_id"] in owed]
@@ -537,7 +537,7 @@ async def main(argv: list[str] | None = None) -> int:
     if not completed:
         print(
             f"\nlabel_run: STOPPED -- {model} answered from another build than this "
-            "run's earlier answers (S18). Those answers are recorded as failures and "
+            "run's earlier answers. Those answers are recorded as failures and "
             "not counted. A run is one instrument: start a new run.",
             file=sys.stderr,
         )

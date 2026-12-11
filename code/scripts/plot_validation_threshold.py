@@ -1,10 +1,10 @@
-"""Figure: how the DW-NOMINATE validation changes with the member-speech threshold (A5).
+"""Figure: how the DW-NOMINATE validation changes with the member-speech threshold.
 
 Reads only the committed validation grid (results/metrics/validation_grid_<run>.csv);
-no API calls. Headline design: member x Congress units, A3's label rule for
+no API calls. Headline design: member x Congress units, the label rule for
 procedural speech, Nokken-Poole benchmark, Pearson r within party x chamber x
 Congress cells. Only the minimum number of speeches per unit varies. The
-interval is the 95% bootstrap over members (A5); chamber lines have none.
+interval is the 95% bootstrap over members; chamber lines have none.
 """
 
 import sys
@@ -29,7 +29,7 @@ from src.plots import (
 )
 
 RUN = "20261018T122536Z"
-CHOSEN = 10  # A5: the member threshold the trend analysis uses (A3)
+CHOSEN = 10  # the member threshold the trend analysis uses
 POOLED, HOUSE, SENATE = "#4a3aa7", "#eb6834", "#1baf7a"
 
 grid = pd.read_csv(ROOT / "results" / "metrics" / f"validation_grid_{RUN}.csv")
@@ -98,7 +98,7 @@ for col, text, color, dy in (
 # Mark the chosen threshold.
 ci = thresholds.index(CHOSEN)
 ax.axvline(ci, color=INK_MUTED, linestyle="--", linewidth=0.9)
-ax.text(ci, 0.275, " chosen (A3, A5)", color=INK_SECONDARY, fontsize=8, va="bottom")
+ax.text(ci, 0.275, " chosen", color=INK_SECONDARY, fontsize=8, va="bottom")
 
 units = [f"{int(d) + int(r):,}" for d, r in zip(rows["n_units_D"], rows["n_units_R"])]
 ax.set_xticks(x)

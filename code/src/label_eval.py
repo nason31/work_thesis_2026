@@ -1,6 +1,6 @@
 """The hand check of the speech labels, and how far raters agree.
 
-Three pieces (docs/decisions.md L4):
+Three pieces:
 
 - **The check sheet**: a seeded, stratified sample from a label run, with empty
   columns for two coders. The model's labels are deliberately left out, so the
@@ -9,7 +9,7 @@ Three pieces (docs/decisions.md L4):
   the model against a coder, coder against coder, model against model --
   with confusion matrices. Implemented with numpy and pandas; scikit-learn is
   not a dependency.
-- **Consistency with the S8 scores**, which costs nothing: does a speech
+- **Consistency with the scores**, which costs nothing: does a speech
   labelled procedural get the 0.0 the scoring prompt asks for procedural
   speech, and how do scores and label shares vary by speech type, source and
   Congress.
@@ -274,7 +274,8 @@ def coder_labels(sheet: pd.DataFrame, coder: str) -> pd.DataFrame:
     ).set_index("speech_id")
 
 
-# --- consistency with the S8 scores ---------------------------------------------------
+# --- consistency with the model-comparison scores
+# ---------------------------------------------------
 
 
 def procedural_crosstab(frame: pd.DataFrame) -> pd.DataFrame:
@@ -315,7 +316,7 @@ def label_shares(
 
     Over labelled speeches only. Topic and block shares are therefore shares
     of policy debate. In a stratified sample these are sample shares, not
-    corpus shares (S11). ``mixed_source`` marks the 114th Congress, which
+    corpus shares. ``mixed_source`` marks the 114th Congress, which
     holds both sources.
     """
     data = frame.dropna(subset=[column])

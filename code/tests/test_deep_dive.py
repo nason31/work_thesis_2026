@@ -671,7 +671,7 @@ def test_membership_leaves_out_delegates(tmp_path) -> None:
     rows = [
         # congress, chamber, icpsr, state, party code
         (108, "House", 1, "TX", 200),
-        (108, "House", 2, "DC", 100),  # a delegate, not in the corpus (D10)
+        (108, "House", 2, "DC", 100),  # a delegate, not in the corpus
         (108, "Senate", 3, "VT", 328),  # an independent: no party, still a member
         (108, "President", 4, "USA", 200),
     ]
@@ -747,10 +747,10 @@ def test_the_figures_draw() -> None:
     turnover = pd.concat([turnover, turnover.assign(chamber="S")])
 
     figures = [
-        plot_positions_with_control(_cells(), "Ideology", "Positions", "Preliminary."),
-        plot_opposition_models(models, "Opposition", "Preliminary."),
-        plot_gap_decomposition(decomposition, "Decomposition", "Preliminary."),
-        plot_turnover(turnover, "Turnover", "Preliminary."),
+        plot_positions_with_control(_cells(), "Ideology", "Positions", "Subtitle."),
+        plot_opposition_models(models, "Opposition", "Subtitle."),
+        plot_gap_decomposition(decomposition, "Decomposition", "Subtitle."),
+        plot_turnover(turnover, "Turnover", "Subtitle."),
     ]
 
     assert all(isinstance(fig, Figure) for fig in figures)
@@ -1363,23 +1363,21 @@ def test_the_new_figures_draw() -> None:
 
     figures = [
         plot_event_effects(
-            effects.assign(small_cell=True), "gap", "Events", "Preliminary."
+            effects.assign(small_cell=True), "gap", "Events", "Subtitle."
         ),
-        plot_event_effects(effects, "tone", "Events", "Preliminary."),
-        plot_event_quarterly(
-            quarterly, "ideology", ["Test"], "Quarters", "Preliminary."
-        ),
-        plot_term_coefficients(coefficients, "last_congress", "Last", "Preliminary."),
+        plot_event_effects(effects, "tone", "Events", "Subtitle."),
+        plot_event_quarterly(quarterly, "ideology", ["Test"], "Quarters", "Subtitle."),
+        plot_term_coefficients(coefficients, "last_congress", "Last", "Subtitle."),
         plot_yearly_keyword_lines(
             yearly, ["cooperation", "hostility"], "Words", "P.", 2017
         ),
-        plot_keyword_by_opposition(by_opposition, ["undo"], "Undo", "Preliminary."),
+        plot_keyword_by_opposition(by_opposition, ["undo"], "Undo", "Subtitle."),
         plot_keyword_lines_by_congress(
-            by_congress, ["cooperation", "hostility"], "Words", "Preliminary."
+            by_congress, ["cooperation", "hostility"], "Words", "Subtitle."
         ),
-        plot_swing_states(swing, "Swing", "Preliminary."),
-        plot_common_ground(ground, ["all"], "Ground", "Preliminary."),
-        plot_laws_and_gap(laws, "Laws", "Preliminary."),
+        plot_swing_states(swing, "Swing", "Subtitle."),
+        plot_common_ground(ground, ["all"], "Ground", "Subtitle."),
+        plot_laws_and_gap(laws, "Laws", "Subtitle."),
     ]
 
     assert all(isinstance(fig, Figure) for fig in figures)
@@ -1924,9 +1922,9 @@ def test_voteview_independents_follow_the_caucus_rule(tmp_path) -> None:
             "VT",
             328,
         ),  # GOVINFO_CAUCUS_PARTY
-        (107, "Senate", 3, "B001237", "BARKLEY, Dean", "MN", 328),  # excluded (D8)
+        (107, "Senate", 3, "B001237", "BARKLEY, Dean", "MN", 328),  # excluded
         (111, "House", 4, "X000001", "SMITH, Ann", "TX", 200),
-        (111, "House", 5, "P000596", "PIERLUISI, Pedro", "PR", 328),  # delegate (D10)
+        (111, "House", 5, "P000596", "PIERLUISI, Pedro", "PR", 328),  # delegate
     ]
     out = voteview_caucus_party(_members_csv(tmp_path, rows), crosswalk).set_index(
         "icpsr"
@@ -2512,8 +2510,8 @@ def test_the_4b_and_4c_figures_draw() -> None:
 
 
 # =================================================================================
-# The final run (A11): escalation, the days before an inauguration, keyword lists,
-# headers and the thesis versions of the figures
+# The final run: escalation, the days before an inauguration, keyword lists, headers and
+# the thesis versions of the figures
 # =================================================================================
 
 from src.deep_dive import (
@@ -2793,7 +2791,7 @@ def test_the_thesis_versions_of_the_figures_draw() -> None:
         matplotlib.pyplot.close(fig)
 
 
-# --- the A11 follow-up --------------------------------------------------------------------
+# --- the follow-up ---------------------------------------------------------------
 
 from src.deep_dive import (
     HOUSE_MAJORITY,
@@ -2879,7 +2877,7 @@ def test_the_follow_up_figures_draw() -> None:
 
 
 # =================================================================================
-# Notebook 11: checks of the findings (A12)
+# Notebook 11: checks of the findings
 # =================================================================================
 
 from src.deep_dive import (
@@ -2906,7 +2904,7 @@ from src.deep_dive_plots import plot_flip_bars, plot_rollcall_steps, plot_turnov
 
 
 def test_the_suspension_rule_is_defined_once_and_final_passage_is_unchanged() -> None:
-    # the pattern as it stood before the rule was factored out (A9, A12)
+    # the pattern as it stood before the rule was factored out
     before = (
         r"^(?:on )?passage\b|sus?pend (?:the )?rules and pass\b|conference report$"
         r"|\bconcur(?:ring)? in (?:the )?senate amendments?$"

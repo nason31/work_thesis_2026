@@ -8,7 +8,7 @@ Needs the merged corpus first (`make corpus`) and Voteview's HSall_members.csv
 in data/raw/dw_nominate/. Writes match rates to
 results/metrics/crosswalk_build_stats.json and the unmatched members, with
 speech counts, to results/metrics/crosswalk_unmatched.csv. How members are
-matched, and why: docs/decisions.md D21-D24.
+matched is described in ``src/crosswalk.py``.
 
 All logic lives in code/src/crosswalk.py; this is only the command line around it.
 """
@@ -19,7 +19,7 @@ import argparse
 import sys
 from pathlib import Path
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import (
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
             overwrite=args.overwrite,
         )
     except (FileNotFoundError, FileExistsError, ValueError) as error:
-        # Every check failure says what went wrong; a traceback adds nothing.
+        # Print the failed check and exit.
         print(f"build_crosswalk: {error}", file=sys.stderr)
         return 1
     stats_path = stats.write(args.stats_path)

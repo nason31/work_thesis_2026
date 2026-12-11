@@ -1,4 +1,4 @@
-"""Evaluate a label run against the hand check and the S8 scores (L4).
+"""Evaluate a label run against the hand check and the scores.
 
 Usage (from the repo root), once the check sheet is coded:
 
@@ -34,7 +34,7 @@ from typing import Any
 
 import pandas as pd
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.analysis import attach_labels, load_scored_run
@@ -57,7 +57,7 @@ from src.label_eval import (
 from src.labeling import LABEL_COLUMNS, find_label_run, load_labels, source_run
 from src.plots import plot_label_shares, save_figure
 
-#: Note carried into every output built on the S8 sample.
+#: Note carried into every output built on the model-comparison sample.
 SAMPLE_NOTE = (
     "S8 gives every Congress x party x chamber cell the same quota, so these are "
     "sample shares, not corpus shares (S11). Chambers are kept apart (O8)."

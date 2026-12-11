@@ -6,8 +6,8 @@ Usage (from the repo root):
     python code/scripts/build_govinfo_corpus.py                 # full run
 
 Needs data/raw/govinfo/congress_speeches_2016_present.jsonl (see the README) and the
-congress-legislators JSON in data/raw/congress_legislators/. What the build
-repairs and why: docs/notes/2026-09-27_govinfo_data_reality.md.
+congress-legislators JSON in data/raw/congress_legislators/. See
+``src/govinfo.py`` for what the build repairs.
 
 All logic lives in code/src/govinfo.py; this is only the command line around it.
 """
@@ -18,7 +18,7 @@ import argparse
 import sys
 from pathlib import Path
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import (
@@ -48,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run the build and report what it produced."""
     args = parse_args(argv)
 
-    # A --limit run is partial; keep it off the real path, as build_corpus does.
+    # A --limit run is partial and stays off the real path.
     if args.limit is not None and args.output == GOVINFO_CORPUS_PATH:
         args.output = args.output.with_suffix(".smoke.parquet")
         print(f"--limit run: writing partial corpus to {args.output}\n")

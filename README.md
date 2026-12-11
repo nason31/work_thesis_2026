@@ -317,9 +317,9 @@ scores and labels, the processed corpus and the crosswalk.
 Notebooks 09 to 11 need the extra inputs listed under "Voteview and the other
 inputs". Notebook 10 compares what it recomputes with the committed tables and
 figures and stops where they differ. Do not re-run notebooks on a whim: they
-overwrite the committed outputs in `results/`. Some figure subtitles in code and
-PNGs still carry the working labels "Preliminary" and "Labels not yet
-hand-checked" from the time they were drawn.
+overwrite the committed outputs in `results/`. Notebooks 04 to 08 make no API
+calls and reproduce the committed tables up to floating-point noise (differences
+below 1e-9) and the committed figures up to font rendering.
 
 `plot_pilot_costs.py`, `plot_pilot_agreement.py`, `plot_pilot_agreement_table.py`
 and `plot_validation_threshold.py` redraw the pilot and validation figures from
@@ -371,10 +371,12 @@ percent and bill introductions 3.7 percent.
   date so runs stay distinguishable.
 - Format with `black`, lint with `ruff`. `make lint` must pass.
 
-Comments in the code cite entries such as A5, S19, D25 or L1. They refer to a
-decision log (`docs/decisions.md`), project notes (`docs/notes/`) and a working
-guide (`CLAUDE.md`) that were kept during the project and are not part of this
-final tree. They are still in the git history, for example:
+During the project the authors kept a decision log (`docs/decisions.md`), project
+notes (`docs/notes/`) and a working guide (`CLAUDE.md`). They are not part of this
+final tree, and the code comments describe what the code does without citing
+them. A few output strings and notebook labels still use the log's entry codes;
+"S8" is the 5,200-speech comparison run of notebook 04. The log is still in the
+git history, for example:
 
 ```bash
 git show d6aecaa:docs/decisions.md

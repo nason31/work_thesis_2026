@@ -1,6 +1,6 @@
 """Tests for running the scoring in stages: label, resume, cost, summary.
 
-The S8 run is one run extended in stages (docs/decisions.md S13): 4 speeches per
+The main run is one run extended in stages: 4 speeches per
 cell first, then the same run resumed at 100 per cell. These tests run
 `pilot_run.main` end to end on a tiny synthetic corpus. Only the provider call
 (`score_one`), the client construction and the tokenizer are replaced -- the
@@ -314,7 +314,7 @@ def test_a_resume_that_would_mix_runs_is_refused(
     assert {p.name: p.read_bytes() for p in run_env["scores"].iterdir()} == before
 
 
-# --- carrying an earlier run's answers into a new run (S16) ----------------
+# --- carrying an earlier run's answers into a new run -------------------------------
 
 OLD = "20261003T100851Z"
 

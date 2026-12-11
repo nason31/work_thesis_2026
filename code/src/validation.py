@@ -1,4 +1,4 @@
-"""Validate LLM ideology scores against DW-NOMINATE (docs/decisions.md M5).
+"""Validate LLM ideology scores against DW-NOMINATE.
 
 A scoring run writes one JSONL file per model to ``results/scores/``. This
 module turns a run into one row per speech, attaches each speaker's Voteview
@@ -8,13 +8,13 @@ Three things this deliberately does *not* hide:
 
 - **Within-party correlation is reported next to the overall one.** Across
   both parties a high r mostly re-measures the party split, which the pilot's
-  party check (P1) already showed. Whether the scores order members *within*
+  party check already showed. Whether the scores order members *within*
   a party the way their votes do is the stronger test.
 - **Only ``in_validation`` speeches are correlated** -- matched and scored
   members. The rest stay in the frame, flagged, so they can be counted.
 - **Speech level only.** Both benchmarks, and the procedural speeches, are
   reported as they are; the caller filters. The design the thesis reports
-  (A5: member x Congress, within cells, intervals over members) is
+  (member x Congress, within cells, intervals over members) is
   `validation_design.py`.
 """
 
@@ -67,15 +67,15 @@ def load_run_scores(
     """One row per speech: each model's ideology score and their mean.
 
     Reads the raw per-model files, not the run's ensemble file, so the
-    individual scores stay inspectable (CLAUDE.md). The mean is over the models
-    that returned a score, as the run's own ensemble is (S4); ``n_models``
+    individual scores stay inspectable. The mean is over the models
+    that returned a score, as the run's own ensemble is; ``n_models``
     counts them. ``procedural`` marks speeches every scoring model put at
     exactly 0.0, which the prompt reserves for procedural speech.
 
-    A resumed run keeps a failed attempt next to its retry (S13); each speech
+    A resumed run keeps a failed attempt next to its retry; each speech
     counts once per model, with its successful attempt where there is one.
     ``models`` defaults to the ones the run's manifest lists, not the current
-    ensemble, so an older run is read as it was scored (S15).
+    ensemble, so an older run is read as it was scored.
 
     Raises:
         FileNotFoundError: the run's manifest or a model's file is missing.

@@ -1,6 +1,6 @@
 """Crosswalk from speech-corpus members to Voteview ICPSR ids (DW-NOMINATE).
 
-The DW-NOMINATE validation (docs/decisions.md M5) needs every speech tied to a
+The DW-NOMINATE validation needs every speech tied to a
 Voteview member record, which is keyed on ICPSR. Neither side of the corpus
 carries a reliable ICPSR, so this module builds the link once, at the level of
 distinct members, and writes it as its own table. The corpus is never modified.
@@ -15,17 +15,17 @@ ICPSR for each.
 
 Stanford side (member_id = Gentzkow's speakerid)
 ------------------------------------------------
-Matched on surname + state + Congress + chamber, never guessing (D21):
+Matched on surname + state + Congress + chamber, never guessing:
 
 1. Candidates: Voteview members of that Congress, chamber and state whose
    normalized surname equals *any* spelling the speakerid carries -- OCR
    variants (HODES/RHODES) differ within one speakerid. If none, members whose
    surname shares a word with it: Stanford keeps only the last word of compound
    surnames (JACKSON LEE -> LEE, VAN HOLLEN -> HOLLEN).
-2. One candidate: matched. Several: ``party_original`` breaks the tie (D23).
+2. One candidate: matched. Several: ``party_original`` breaks the tie.
 3. Still several (same surname, state and party -- the Sanchez sisters): the
    speakerid's person part, which is stable across Congresses, carries a match
-   made in another Congress over (D22); then, if every candidate but one is
+   made in another Congress over; then, if every candidate but one is
    taken by another member of that Congress, the last one is assigned.
 4. Anything left is unmatched, with the reason, never forced.
 
@@ -34,7 +34,7 @@ govinfo side (member_id = bioguide id)
 Joined on bioguide id + Congress + chamber, with ``party_original`` breaking a
 switcher's tie. The corpus's own ``icpsr`` (from congress-legislators) is only
 cross-checked: it is the member's original number, so a switcher's later
-speeches would join to their old party's record (D21).
+speeches would join to their old party's record.
 
 What fails loudly
 -----------------
@@ -74,8 +74,7 @@ from src.corpus import _fingerprint
 from src.govinfo import SOURCE_TAG as GOVINFO_TAG
 from src.govinfo import _fold
 
-#: The Voteview columns kept -- exactly those of the hand-made
-#: data/processed/dw_nominate_107_119.csv, so both give the same table.
+#: The Voteview columns kept.
 VOTEVIEW_COLUMNS: tuple[str, ...] = (
     "congress",
     "chamber",
@@ -258,7 +257,7 @@ def _load_units(corpus: Path) -> pd.DataFrame:
 
 
 def _check_speakerids(stanford: pd.DataFrame) -> None:
-    """The speakerid layout D22 relies on: congress (3 digits) + person part.
+    """The speakerid layout the crosswalk relies on: congress (3 digits) + person part.
 
     One unit per speakerid, and its first three digits are its Congress. If a
     replacement dataset breaks this, carrying matches across Congresses would
@@ -280,7 +279,7 @@ def _check_speakerids(stanford: pd.DataFrame) -> None:
     if bad:
         raise ValueError(
             f"speakerid(s) {bad[:_SHOW]} do not start with their Congress; the "
-            "speakerid layout the crosswalk relies on (decision D22) "
+            "speakerid layout the crosswalk relies on "
             "does not hold"
         )
 
@@ -376,7 +375,7 @@ def _person_bioguides(units: pd.DataFrame, matches: list[_Match], vv) -> dict:
         raise ValueError(
             "speakerid person part(s) matched to more than one member across "
             f"Congresses: {shown}. Carrying matches across Congresses on the "
-            "speakerid (decision D22) is unsafe for them."
+            "speakerid is unsafe for them."
         )
     return {pid: next(iter(b)) for pid, b in seen.items()}
 

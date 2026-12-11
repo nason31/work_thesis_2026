@@ -95,7 +95,7 @@ fig.suptitle(
 fig.text(
     0.02,
     0.88,
-    f"Speeches all three models scored ({scope}). Ideology from −1 liberal to +1 conservative. Preliminary.",
+    f"Speeches all three models scored ({scope}). Ideology from −1 liberal to +1 conservative.",
     ha="left",
     va="top",
     color=INK_SECONDARY,

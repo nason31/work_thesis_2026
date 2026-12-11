@@ -160,7 +160,7 @@ def test_speech_every_model_scored_zero_is_procedural(tmp_path: Path) -> None:
 def test_a_retried_speech_counts_once_with_its_successful_score(
     tmp_path: Path,
 ) -> None:
-    """A resumed run keeps the failed attempt and its retry in one file (S13)."""
+    """A resumed run keeps the failed attempt and its retry in one file."""
     scores_dir = _write_run(
         tmp_path,
         {
@@ -192,7 +192,7 @@ def test_a_run_is_read_under_its_own_label(tmp_path: Path) -> None:
 
 
 def test_a_run_is_read_with_the_models_its_manifest_lists(tmp_path: Path) -> None:
-    """Old runs keep their own models after the ensemble changes (S15)."""
+    """Old runs keep their own models after the ensemble changes."""
     scores_dir = _write_run(
         tmp_path,
         {

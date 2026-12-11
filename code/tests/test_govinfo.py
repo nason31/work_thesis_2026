@@ -1,8 +1,7 @@
 """Tests for the govinfo -> corpus build.
 
 Fixtures are synthetic and built in-process, so the suite runs without the
-763 MB JSONL. They reproduce the upstream defects found on 2026-09-27 (see
-docs/notes/2026-09-27_govinfo_data_reality.md): officer turns glued onto
+763 MB JSONL. They reproduce the upstream defects found in the raw file: officer turns glued onto
 speeches, HTML and page-marker residue, and a surname shared across chambers.
 """
 
@@ -313,7 +312,7 @@ def test_member_not_serving_on_the_date_is_not_matched(index: MemberIndex) -> No
 
 
 def test_state_resolves_a_shared_surname(index: MemberIndex) -> None:
-    """Mr. SMITH of Missouri: the case O7 lost 23,075 House speeches to."""
+    """Mr. SMITH of Missouri: one of the House surnames the state resolves."""
     resolution = index.resolve("SMITH", "HOUSE", DAY, state="MO")
     assert resolution.status == "resolved"
     assert resolution.term is not None and resolution.term.bioguide == "H3"
@@ -410,7 +409,7 @@ def test_impeachment_manager_is_written_with_the_house_as_chamber(
     """A House manager speaking at a Senate trial is still a House member.
 
     ``chamber`` is the member's chamber, as on the Stanford side, so the row
-    joins to their House record in DW-NOMINATE. docs/decisions.md D20.
+    joins to their House record in DW-NOMINATE.
     """
     stats, table = _build(tmp_path, [_record("Manager SCHIFF", "SENATE")])
     assert table is not None
@@ -512,7 +511,7 @@ def test_unrecognized_state_is_ignored_and_counted(tmp_path: Path) -> None:
 
 
 def test_record_without_a_state_key_is_rejected(tmp_path: Path) -> None:
-    """The pre-2026-10-02 file has no state and the Senate fetch cap (O8)."""
+    """The pre-2026-10-02 file has no state and the Senate fetch cap."""
     record = _record("LEE", "SENATE")
     del record["state"]
     with pytest.raises(ValueError, match="state"):

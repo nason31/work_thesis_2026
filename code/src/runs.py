@@ -10,7 +10,7 @@ A run is one timestamp. `code/scripts/pilot_run.py` writes, in
 and ``<label>_summary_<run>.json`` in ``results/metrics/``. The label names the
 kind of run (``pilot``, ``s8``); the timestamp identifies it.
 
-A run is extended in stages rather than repeated (docs/decisions.md S13): a
+A run is extended in stages rather than repeated: a
 later stage draws a larger sample from the same seed, which contains the
 earlier one, and scores only what has no successful score yet. So a model's
 file can hold two rows for one speech -- a failed attempt and its retry. Every
@@ -29,7 +29,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-#: Label for runs that do not name one; the 2026-09-23 pilot carries it.
+#: Label for runs that do not name one.
 DEFAULT_LABEL = "pilot"
 
 #: Manifest keys that decide what a score means. A run resumes only if every
@@ -43,8 +43,8 @@ SCORE_DEFINING_KEYS: tuple[str, ...] = (
     "stratify_by",
 )
 
-#: Score-defining settings other than the models, which a carry-over matches
-#: model by model instead (S16).
+#: Score-defining settings other than the models, which a carry-over matches model by
+#: model instead.
 RUN_SETTING_KEYS: tuple[str, ...] = tuple(
     key for key in SCORE_DEFINING_KEYS if key != "models"
 )
@@ -119,7 +119,7 @@ def latest_run(scores_dir: Path) -> str:
 def run_models(scores_dir: Path, run: str) -> tuple[str, ...]:
     """The models ``run`` was scored with, from its manifest.
 
-    Not the current ensemble: the ensemble changes (S15), and an older run must
+    Not the current ensemble: the ensemble changes, and an older run must
     still be read with the models it actually used.
 
     Raises:
@@ -238,7 +238,7 @@ def check_nested(scored_ids: Iterable[str], sample_ids: Iterable[str]) -> None:
         )
 
 
-# --- carrying answers from an earlier run into a new one (S16) ---------------
+# --- carrying answers from an earlier run into a new one ---------------------------
 
 
 def match_models(
@@ -316,7 +316,7 @@ def carry_rows(
     return carried
 
 
-# --- the model build behind a name (S18) ---------------------------------------
+# --- the model build behind a name ---------------------------------------
 
 #: Error recorded on an answer from another model build; such a row never counts.
 FINGERPRINT_ERROR = "FingerprintChangedError"
@@ -327,7 +327,7 @@ class FingerprintGuard:
 
     A provider can repoint a model name in place: ``deepseek-flash`` became
     DeepSeek-V4.1-Flash-1017 on 2026-10-17 with the same served-model name, and
-    only ``system_fingerprint`` changed. A run is one instrument (S13), so an
+    only ``system_fingerprint`` changed. A run is one instrument, so an
     answer from a build other than the run's earlier answers is recorded as a
     failure and the run stops. The run's build is the fingerprint of its rows
     so far (including carried-over rows), or else of its first new answer.

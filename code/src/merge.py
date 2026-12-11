@@ -8,7 +8,7 @@ filtering, and all counting of what was filtered, belongs to the source builds.
 The seam
 --------
 Stanford ends 2016-09-09 and govinfo starts 2016-09-12, inside the 114th
-Congress (docs/decisions.md D15). Every row keeps its ``source`` tag, so the
+Congress. Every row keeps its ``source`` tag, so the
 break stays recoverable from the data itself.
 
 member_id is source-native
@@ -17,7 +17,7 @@ Stanford rows carry Gentzkow's ``speakerid`` (unique per member *per
 Congress*), govinfo rows the bioguide id. The formats cannot collide, but the
 same person has different ids on either side of the break. Party-level
 analysis is unaffected; member-level analysis across the break goes through
-the member crosswalk (``crosswalk.py``, docs/decisions.md D21), a separate
+the member crosswalk (``crosswalk.py``), a separate
 table. ``icpsr`` stays null on Stanford rows, and on govinfo rows it is not the
 DW-NOMINATE join key -- use the crosswalk for both.
 
@@ -27,7 +27,6 @@ Every scoring run reads ``corpus.parquet``. The output is written next to it
 as ``corpus.parquet.tmp`` and renamed only on success, so a merge that fails
 halfway leaves the previous corpus in place instead of half a new one.
 
-Design: docs/notes/2026-09-29_corpus_merge_design.md.
 """
 
 from __future__ import annotations
@@ -249,12 +248,12 @@ def _check_seam(
     if stanford_last >= SOURCE_BREAK_DATE:
         raise ValueError(
             f"{stanford.path} runs to {stanford_last}, past the source break "
-            f"{SOURCE_BREAK_DATE}; govinfo covers from there (decision D15)"
+            f"{SOURCE_BREAK_DATE}; govinfo covers from there"
         )
     if govinfo_first < SOURCE_BREAK_DATE:
         raise ValueError(
             f"{govinfo.path} starts {govinfo_first}, before the source break "
-            f"{SOURCE_BREAK_DATE}; Stanford covers until then (decision D15)"
+            f"{SOURCE_BREAK_DATE}; Stanford covers until then"
         )
     if govinfo_last > GOVINFO_END_DATE:
         raise ValueError(
@@ -374,8 +373,7 @@ def _stream(spec: MergeInput, writer: pq.ParquetWriter) -> int:
     for batch in pq.ParquetFile(spec.path).iter_batches(batch_size=BATCH_SIZE):
         if "icpsr" not in batch.schema.names:
             batch = batch.append_column("icpsr", pa.nulls(batch.num_rows, pa.int32()))
-        # Rebuilt against MERGED_SCHEMA so a type drift fails here, loudly,
-        # instead of being written.
+        # Rebuilt against MERGED_SCHEMA; a type drift fails here.
         writer.write_batch(
             pa.RecordBatch.from_arrays(batch.columns, schema=MERGED_SCHEMA)
         )

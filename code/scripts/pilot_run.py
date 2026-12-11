@@ -1,7 +1,7 @@
 """Score sampled speeches through the model ensemble, in stages.
 
-There is no full-corpus run (docs/decisions.md S11). The S8 sample is scored as
-ONE run extended in stages (S13): a small first stage is the pilot gate, and
+There is no full-corpus run. The sample is scored as
+one run extended in stages: a small first stage is the pilot gate, and
 the same run is then resumed at the full size. A larger sample from the same
 seed contains the smaller one, so a later stage scores only what is new, and a
 failed call is retried rather than the run repeated. Nothing is paid for twice.
@@ -14,10 +14,10 @@ Usage (from the repo root):
     python code/scripts/pilot_run.py --resume <timestamp> --per-cell 100
 
 `--models` scores with a subset of the models (default: ENSEMBLE_MODELS); a
-resumed run keeps its own. `--concurrency N` keeps N speeches in flight at once
-(S17); the default 1 is the sequential behaviour of every run so far. A run
+resumed run keeps its own. `--concurrency N` keeps N speeches in flight at once;
+the default 1 is the sequential behaviour of every run so far. A run
 stops if a model whose fingerprint identifies its build answers from another
-build (S18).
+build.
 
 `--dry-run` samples and prices what is left, then stops without calling
 anything. `--resume` also picks up a run that crashed or had failed calls: run
@@ -51,7 +51,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import (
@@ -105,7 +105,7 @@ from src.scoring import (
 )
 
 #: Columns needed to choose the sample, beyond the stratification keys. `text` is
-#: deliberately excluded -- see `load_sample`.
+#: excluded; see `load_sample`.
 SAMPLING_COLUMNS = ("speech_id", "word_count")
 
 BATCH_SIZE = 50_000
@@ -178,15 +178,12 @@ def load_sample(
 
     columns = list(dict.fromkeys(SAMPLING_COLUMNS + strata))
     frame = pq.read_table(corpus_path, columns=columns).to_pandas()
-    # Currently a no-op: the corpus is already filtered at MIN_WORD_COUNT. Kept
-    # because the dataset is provisional and may be rebuilt at a lower bound.
+    # Currently a no-op: the corpus is already filtered at MIN_WORD_COUNT.
     frame = frame[frame["word_count"] >= min_words]
     if frame.empty:
         raise ValueError(f"No speeches with word_count >= {min_words} in {corpus_path}")
 
-    # Explicit comprehension, not dict(frame.groupby(...)): pandas 3.0 raises
-    # "'list' object is not callable" when a GroupBy over several keys is fed
-    # straight to dict().
+    # Explicit comprehension instead of dict(frame.groupby(...)).
     groups = {key: group for key, group in frame.groupby(list(strata))}
     available = {key: len(group) for key, group in groups.items()}
     if per_cell is not None:
@@ -205,8 +202,7 @@ def load_sample(
     for stratum in sorted(groups):
         take = quota[stratum]
         if take:
-            # Seeded per stratum so the draw is reproducible and independent of
-            # dict ordering.
+            # Seeded per stratum, so the draw is reproducible.
             picked.append(groups[stratum].sample(n=take, random_state=seed))
     sampled = pd.concat(picked).sort_values("speech_id")
     wanted = set(sampled["speech_id"])
@@ -379,13 +375,13 @@ async def score_all(
     """Score each pending speech with the models that still owe it a score.
 
     The models owed for one speech run concurrently; up to ``concurrency``
-    speeches are in flight at once (S17), each taken in sample order by one of
+    speeches are in flight at once, each taken in sample order by one of
     that many workers. At 1 this is the sequential loop every run so far used.
     Rows are appended and flushed as they land, so a crash keeps everything
     already paid for, and `--resume` carries on from there.
 
     An answer the ``guard`` rejects -- a pinned model answering from another
-    build (S18) -- is written as a failure, its scores kept aside under
+    build -- is written as a failure, its scores kept aside under
     ``rejected_answer``, and no further speech is started. Returns False if
     that happened.
     """
@@ -531,7 +527,7 @@ def summarize(
     speeches still without a score, so a failure that a later stage retried
     successfully is not one. `served_models` lists what each provider says
     answered -- more than one entry means the model changed during the run --
-    and `system_fingerprints` the builds; for a pinned model (S18) more than
+    and `system_fingerprints` the builds; for a pinned model more than
     one means the same.
     """
     per_model: dict[str, dict[str, Any]] = {}
@@ -654,8 +650,7 @@ def model_manifest(specs: dict[str, ModelSpec]) -> dict[str, dict[str, object]]:
 
     ``max_output_tokens`` is recorded because it decides whether a reasoning
     model answers at all: its reasoning is billed from the same budget, and at
-    a shared 1,024 cap the DeepSeek reasoner returned nothing (docs/decisions.md
-    S10, O6). ``request_options`` (DeepSeek's thinking mode and effort) change
+    a shared 1,024 cap the DeepSeek reasoner returned nothing. ``request_options`` (DeepSeek's thinking mode and effort) change
     what the model does. Both are part of what a resume must find unchanged.
     """
     return {
@@ -708,7 +703,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         metavar="TIMESTAMP",
         default=None,
         help="start a new run with that run's answers for the current models, "
-        "scoring only what it lacks (S16)",
+        "scoring only what it lacks",
     )
     parser.add_argument(
         "--models",
@@ -723,7 +718,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=int,
         default=DEFAULT_CONCURRENCY,
         help=f"speeches in flight at once (default {DEFAULT_CONCURRENCY}, "
-        "sequential; S17)",
+        "sequential)",
     )
     parser.add_argument(
         "--dry-run",
@@ -911,8 +906,7 @@ async def main(argv: list[str] | None = None) -> int:
         per_cell=per_cell,
         sample_size=sample_size,
     )
-    # The path alone does not identify the data: corpus.parquet was the
-    # Stanford-only build until 2026-09-29 and is the merged corpus since (D19).
+    # Fingerprint of the corpus file the sample is drawn from.
     corpus_sha256 = _fingerprint(args.corpus)
     print(f"corpus  {args.corpus} (sha256 {corpus_sha256[:12]})")
 
@@ -925,8 +919,8 @@ async def main(argv: list[str] | None = None) -> int:
         f"({min(cells.values())}-{max(cells.values())} per cell, seed {args.seed})"
     )
 
-    # Everything that decides what a score means. A run resumes only if all of
-    # it is unchanged (S13).
+    # Everything that decides what a score means. A run resumes only if all of it is
+    # unchanged.
     settings = {
         "corpus_sha256": corpus_sha256,
         "prompt_template": template,
@@ -1008,8 +1002,7 @@ async def main(argv: list[str] | None = None) -> int:
         print("\n--dry-run: stopping before any API call.")
         return 0
 
-    # Check keys before asking anyone to approve a spend -- failing after the
-    # confirmation, on a missing key, would be a needless round trip.
+    # Check keys before asking anyone to approve a spend.
     clients = build_clients(specs)
 
     if not args.yes:
@@ -1098,7 +1091,7 @@ async def main(argv: list[str] | None = None) -> int:
     if not completed:
         print(
             "\npilot_run: STOPPED -- a model answered from another build than this "
-            "run's earlier answers (S18). Those answers are recorded as failures "
+            "run's earlier answers. Those answers are recorded as failures "
             "and not counted. A run is one instrument: start a new run.",
             file=sys.stderr,
         )

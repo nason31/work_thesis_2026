@@ -1,4 +1,4 @@
-"""Tests for parallel calls (S17), single-model runs and the build guard (S18).
+"""Tests for parallel calls, single-model runs and the build guard.
 
 `pilot_run.main` and `label_run.main` run end to end on a tiny synthetic
 corpus; only the provider call, the client construction and the tokenizer are
@@ -52,7 +52,7 @@ def test_the_runs_earlier_rows_set_the_build() -> None:
 
 
 def test_a_model_that_is_not_pinned_may_change_build() -> None:
-    """GPT-4o rotated three fingerprints within the S8 run, same snapshot."""
+    """GPT-4o rotated three fingerprints within the main run, same snapshot."""
     guard = FingerprintGuard([DEEPSEEK], {GPT: [{"system_fingerprint": "fp_1"}]})
 
     assert guard.check(GPT, "fp_2") is None

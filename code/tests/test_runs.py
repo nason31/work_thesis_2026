@@ -1,6 +1,6 @@
 """Tests for a scoring run on disk: which attempt counts, what is left, resuming.
 
-A run is extended in stages (docs/decisions.md S13), so a speech can have more
+A run is extended in stages, so a speech can have more
 than one row per model -- a failed attempt and its retry. These tests pin down
 which row counts, what still needs scoring, and when a run may not be resumed
 because something that defines a score has changed.

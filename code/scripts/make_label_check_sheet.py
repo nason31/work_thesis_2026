@@ -1,4 +1,4 @@
-"""Write a blind hand-coding sheet for a label run (docs/decisions.md L4).
+"""Write a blind hand-coding sheet for a label run.
 
 Usage (from the repo root):
 
@@ -27,7 +27,7 @@ import json
 import sys
 from pathlib import Path
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.analysis import add_presidency

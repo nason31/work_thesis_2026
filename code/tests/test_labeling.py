@@ -226,7 +226,7 @@ def test_a_truncated_answer_fails_but_keeps_its_tokens() -> None:
 
 
 def test_the_label_call_turns_deepseek_thinking_off() -> None:
-    """DeepSeek's documented toggle; no effort is sent with thinking off (L3)."""
+    """DeepSeek's documented toggle; no effort is sent with thinking off."""
     calls: list = []
 
     asyncio.run(
@@ -243,7 +243,7 @@ def test_the_label_call_turns_deepseek_thinking_off() -> None:
 
 
 def test_the_scoring_spec_still_thinks() -> None:
-    """The label spec is separate: the spec that scored S8 is unchanged."""
+    """The label spec is separate: the spec that scored the sample is unchanged."""
     assert MODEL_SPECS["deepseek-flash"].request_options == {
         "reasoning_effort": "high",
         "extra_body": {"thinking": {"type": "enabled"}},
@@ -271,7 +271,7 @@ def short_deadline(monkeypatch):
 
 
 def test_a_hung_label_call_is_abandoned_and_retried(short_deadline) -> None:
-    """The same deadline and retry as scoring (S14)."""
+    """The same deadline and retry as scoring."""
     calls: list = []
     spec = LABEL_MODEL_SPECS[LABEL_MODEL]
 

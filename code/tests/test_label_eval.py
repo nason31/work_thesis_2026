@@ -1,4 +1,4 @@
-"""Tests for the label check: agreement statistics, the sheet, the S8 checks.
+"""Tests for the label check: agreement statistics, the sheet, the checks against the scores.
 
 Expected values are worked out by hand in the comments, not with the code
 under test. The two scripts run end to end on tiny synthetic files.

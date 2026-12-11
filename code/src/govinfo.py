@@ -2,10 +2,9 @@
 
 The raw file (``congress_speeches_2016_present.jsonl``) is produced by
 ``code/notebooks/data_collection/02_govinfo_dataset.ipynb`` (run in Colab). Profiling
-it on 2026-09-27 found four upstream problems; see
-docs/notes/2026-09-27_govinfo_data_reality.md. The 2026-10-02 re-fetch fixed a
+it found four upstream problems. The 2026-10-02 re-fetch fixed a
 fifth at the source -- only the first 100 granules of each day were fetched,
-which cut the Senate (O8) -- and restored the state, which settles problem 2.
+which cut the Senate -- and restored the state, which settles problem 2.
 
 1. **Party lookup ignored chamber.** A surname counted as ambiguous if anyone in
    Congress shared it, so e.g. every Senate speech by Mike Lee (518) came out
@@ -15,7 +14,7 @@ which cut the Senate (O8) -- and restored the state, which settles problem 2.
 2. **The state was dropped** from House headers ("Mr. SMITH of Texas."), so
    same-surname House members could not be told apart. The file now carries
    it as ``state``; a recognized state must agree with the member, and decides
-   between namesakes (D25). Rows still unresolved are dropped and counted by
+   between namesakes. Rows still unresolved are dropped and counted by
    chamber and year.
 3. **Speeches were split only when a member began speaking.** Presiding-officer
    turns, Record narration and inserted material were glued onto the previous
@@ -67,9 +66,7 @@ SOURCE_TAG = "govinfo"
 #: which is the join key for DW-NOMINATE. ``member_id`` is the bioguide id.
 GOVINFO_SCHEMA = CORPUS_SCHEMA.append(pa.field("icpsr", pa.int32()))
 
-#: Raw keys every JSONL record must carry. ``state`` (null when the Record names
-#: none) arrived with the 2026-10-02 re-fetch; a file without it predates the
-#: pagination fix (O8) and must not be built from.
+#: Raw keys every JSONL record must carry. ``state`` is null when the Record names none.
 REQUIRED_KEYS: tuple[str, ...] = ("date", "speaker", "state", "chamber", "speech")
 
 BATCH_SIZE = 50_000
@@ -84,9 +81,9 @@ PARTY_CODES: dict[str, str] = {
 
 _CHAMBER_TYPES: dict[str, str] = {"HOUSE": "rep", "SENATE": "sen"}
 _CHAMBER_CODES: dict[str, str] = {"HOUSE": "H", "SENATE": "S"}
-#: congress-legislators term type -> corpus chamber code. The written ``chamber``
-#: is the member's, not the Record section's: a House impeachment manager
-#: speaking at a Senate trial stays "H" (docs/decisions.md D20).
+#: congress-legislators term type -> corpus chamber code. The written ``chamber`` is the
+#: member's, not the Record section's: a House impeachment manager speaking at a Senate
+#: trial stays "H".
 _TERM_CHAMBER_CODES: dict[str, str] = {"rep": "H", "sen": "S"}
 
 
@@ -131,11 +128,11 @@ _NARRATION = re.compile(
     re.MULTILINE,
 )
 
-# A long rule ("____________________") on its own line separates Record items;
-# what follows is a different item -- a bill introduction, a cosponsor list, a
-# committee letter. Two look-alikes are NOT boundaries and must not cut: the
-# short "____" between letters a member inserts within their own turn, and a
-# long rule that only frames a "{time} 1430" stamp mid-speech.
+# A long rule ("____________________") on its own line separates Record items; what
+# follows is a different item (a bill introduction, a cosponsor list, a committee
+# letter). Two look-alikes are not boundaries and do not cut: the short "____" between
+# letters a member inserts within their own turn, and a long rule that only frames a
+# "{time} 1430" stamp mid-speech.
 _SEPARATOR = re.compile(r"^[ \t]*_{10,}[ \t]*$(?!\s*\{time\})", re.MULTILINE)
 
 _HTML_TAG = re.compile(r"</?(?:pre|body|html)>", re.IGNORECASE)
@@ -328,23 +325,22 @@ class MemberIndex:
     ) -> Resolution:
         """Resolve ``speaker`` as it appears in the govinfo file.
 
-        Handles the forms the file uses: a bare surname ("LEE"), a compound
-        surname ("JACKSON LEE", "VAN HOLLEN"), a full name the Record gives to
-        disambiguate ("CAROLYN B. MALONEY", "AUSTIN SCOTT"), and the "Manager"
-        prefix for House impeachment managers speaking in the Senate.
+                Handles the forms the file uses: a bare surname ("LEE"), a compound
+                surname ("JACKSON LEE", "VAN HOLLEN"), a full name the Record gives to
+                disambiguate ("CAROLYN B. MALONEY", "AUSTIN SCOTT"), and the "Manager"
+                prefix for House impeachment managers speaking in the Senate.
 
-        ``state`` is the code from :func:`state_code` for "Mr. SMITH of Texas.".
-        When given, the member must be from it -- even a lone name match from
-        another state is rejected, because the Record named someone else
-        (docs/decisions.md D25).
+                ``state`` is the code from :func:`state_code` for "Mr. SMITH of Texas.".
+                When given, the member must be from it -- even a lone name match from
+                another state is rejected, because the Record named someone else
+        .
         """
         name = _fold(speaker).strip()
         chamber_type = _CHAMBER_TYPES[chamber]
         if name.startswith("MANAGER "):
             name, chamber_type = name.removeprefix("MANAGER ").strip(), "rep"
 
-        # Whole string as a surname first, so JACKSON LEE is not read as a
-        # first name JACKSON plus surname LEE.
+        # Whole string as a surname first.
         candidates = self._serving(name, chamber_type, day)
         if not candidates and " " in name:
             tokens = name.replace(".", ". ").split()
@@ -631,8 +627,7 @@ def build_govinfo_corpus(
             file_icpsr = record.get("icpsr")
             if file_icpsr is not None and file_icpsr != term.icpsr:
                 stats.file_icpsr_disagreements += 1
-            # Before party resolution: a delegate's label (Sablan was an
-            # Independent) must not trip the independents check.
+            # Delegates are dropped before party resolution.
             if term.state in DELEGATE_STATES:
                 stats.rows_dropped_delegate += 1
                 counters["file_vs_resolved"][f"{file_party} -> delegate"] += 1
@@ -700,7 +695,7 @@ def build_govinfo_corpus(
                 flush()
         flush()
     except BaseException:
-        # Never leave a half-written corpus behind for a later run to trust.
+        # Remove the partial output.
         writer.close()
         dst.unlink(missing_ok=True)
         raise

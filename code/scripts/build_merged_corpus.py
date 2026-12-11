@@ -4,8 +4,8 @@ Usage (from the repo root):
 
     python code/scripts/build_merged_corpus.py --overwrite   # what `make corpus` runs
 
-Needs both processed sides first: `make stanford` and `make govinfo`. What the
-merge checks, and why: docs/notes/2026-09-29_corpus_merge_design.md.
+Needs both processed sides first: `make stanford` and `make govinfo`. See
+``src/merge.py`` for what the merge checks.
 
 All logic lives in code/src/merge.py; this is only the command line around it.
 """
@@ -16,7 +16,7 @@ import argparse
 import sys
 from pathlib import Path
 
-# No installed package yet, so put code/ on the path before importing src.*.
+# Put code/ on the path before importing src.*.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.config import (
@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
             overwrite=args.overwrite,
         )
     except (FileNotFoundError, FileExistsError, ValueError) as error:
-        # Every check failure says what to do; a traceback adds nothing.
+        # Print the failed check and exit.
         print(f"build_merged_corpus: {error}", file=sys.stderr)
         return 1
     stats_path = stats.write(args.stats_path)

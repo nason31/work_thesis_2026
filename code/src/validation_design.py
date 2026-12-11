@@ -1,8 +1,8 @@
-"""Which DW-NOMINATE validation the thesis reports (docs/decisions.md O9, A5).
+"""Which DW-NOMINATE validation the thesis reports.
 
 `validation.py` correlates each speech with its speaker's Voteview score. This
-module compares the designs O9 left open, on a run already on disk (no API
-calls). A5 settled on member x Congress means, at least 10 substantive
+module compares the candidate designs on a run already on disk (no API
+calls). The thesis uses member x Congress means, at least 10 substantive
 speeches, Nokken-Poole, and the within-cell r (`VALIDATION_HEADLINE`):
 
 - **Unit.** A speech; a member in one Congress (``member_congress``); or a
@@ -10,11 +10,11 @@ speeches, Nokken-Poole, and the within-cell r (`VALIDATION_HEADLINE`):
   speeches, kept only with at least ``min_speeches`` of them.
 - **Statistic.** Within-party Pearson and Spearman; the pooled r *within party
   x chamber x Congress cells*, which neither the party gap nor a party's swing
-  in and out of opposition (P8) can produce; the benchmark regressed on party
-  and the score; the overall r, for completeness only (P5).
+  in and out of opposition can produce; the benchmark regressed on party
+  and the score; the overall r, for completeness only.
 - **Uncertainty.** Every interval is a percentile bootstrap over members,
   stratified by party: a member's speeches and Congresses are drawn together,
-  so a frequent speaker is not counted as many independent readings (A1).
+  so a frequent speaker is not counted as many independent readings.
 - **Reliability.** How well a unit's mean reproduces itself across random
   halves of its speeches. It does not use DW-NOMINATE, so it can explain the
   gap between speech- and member-level r without being tuned on it.
@@ -39,8 +39,8 @@ from src.config import (
 )
 
 #: What one observation is, by the columns that identify it. A member is their
-#: career-long ICPSR (``member_key``); Voteview gives a party switcher a second
-#: ICPSR, and ``party`` keeps the rare remaining mix apart (D23).
+#: career-long ICPSR (``member_key``); Voteview gives a party switcher a second ICPSR,
+#: and ``party`` keeps the rare remaining mix apart.
 UNITS: dict[str, tuple[str, ...]] = {
     "speech": ("speech_id",),
     "member_congress": ("member_key", "party", "chamber", "congress_number"),
@@ -90,11 +90,10 @@ def validation_speeches(
 ) -> pd.DataFrame:
     """The speeches a validation design may use.
 
-    Only ``in_validation`` speeches with a score (D24). ``rule`` then leaves
+    Only ``in_validation`` speeches with a score. ``rule`` then leaves
     out procedural speech: ``none`` keeps everything; ``zero_score`` drops
     speeches every model of the run scored exactly 0.0, as the prompt asks for
-    procedural speech; ``labels`` drops what the trend analysis drops (A3:
-    labelled procedural or ceremonial, or unlabelled). This filters the
+    procedural speech; ``labels`` drops what the trend analysis drops (labelled procedural or ceremonial, or unlabelled). This filters the
     validation only -- the trend analysis never loses a speech here.
 
     Raises:
@@ -284,7 +283,7 @@ def design_statistics(units: pd.DataFrame) -> dict[str, float]:
     - ``coef_score`` and ``partial_r2``: OLS of the benchmark on a Republican
       dummy and the score; the score's coefficient, and the share of the
       variance party leaves that the score explains.
-    - ``overall_pearson``: both parties together, for completeness (P5);
+    - ``overall_pearson``: both parties together, for completeness;
       ``party_only_r``: what party alone gives, for comparison.
     """
     return _statistics(_arrays(units))
@@ -605,7 +604,7 @@ ERAS: tuple[str, ...] = ("stanford", "mixed_114", "govinfo")
 
 
 def _era(congress: pd.Series) -> pd.Series:
-    """Stanford before the 114th, mixed in it, govinfo after (D15)."""
+    """Stanford before the 114th, mixed in it, govinfo after."""
     return pd.Series(
         np.select(
             [congress < SOURCE_BREAK_CONGRESS, congress == SOURCE_BREAK_CONGRESS],

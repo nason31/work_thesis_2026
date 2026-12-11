@@ -1,16 +1,14 @@
 """Analysis of a scoring run: scores joined to speeches, members and DW-NOMINATE.
 
-Feeds ``code/notebooks/04_score_analysis.ipynb`` (preliminary findings for
-Meeting 2). Three rules hold throughout:
+Feeds ``code/notebooks/04_score_analysis.ipynb``. Three rules hold throughout:
 
-- **Chambers are never pooled.** The govinfo Senate is thinner than Stanford's
-  (O8), and the sample gives every Congress x party x chamber cell the same
-  quota, so a pooled mean is not a corpus mean (S11).
+- **Chambers are never pooled.** The govinfo Senate is thinner than Stanford's,
+  and the sample gives every Congress x party x chamber cell the same
+  quota, so a pooled mean is not a corpus mean.
 - **Every interval is clustered by member.** Many speeches come from the same
   member; treating them as independent would overstate the evidence. A member
   is their career-long ICPSR where the crosswalk has one, else the
   source-native id.
-- **Nothing here is final.** The figures are for discussion, not citation.
 """
 
 from __future__ import annotations
@@ -230,7 +228,7 @@ def attach_labels(
 
     A left join on speech_id: a speech the run did not label, or never labelled
     validly, gets nulls rather than being dropped. ``topic`` and
-    ``topic_block`` are null for every type but policy debate (L2).
+    ``topic_block`` are null for every type but policy debate.
 
     Raises:
         ValueError: ``frame`` repeats a speech_id.
@@ -284,7 +282,7 @@ def member_background(path: Path = DW_NOMINATE_MEMBERS) -> pd.DataFrame:
     service before 2001 counts. One row per ICPSR and Congress (House and
     Senate); ``tenure`` counts the distinct Congresses served up to and
     including this one, in either chamber. Voteview gives a party switcher a
-    new ICPSR, so their tenure restarts (D23).
+    new ICPSR, so their tenure restarts.
     """
     voteview = pd.read_csv(path, usecols=["congress", "chamber", "icpsr", "born"])
     voteview = voteview[voteview["chamber"].isin(["House", "Senate"])]
@@ -659,11 +657,11 @@ def member_means(
     """Each validated member's average score next to their Voteview scores.
 
     Only ``in_validation`` speeches, and only members with at least
-    ``min_speeches`` of them: one speech is a noisy reading of a member (P5).
+    ``min_speeches`` of them: one speech is a noisy reading of a member.
     ``nominate_dim1`` is constant over a career; ``nokken_poole_dim1`` varies by
     Congress, so it is averaged over the member's speeches. A party switcher
     appears once per party. Exploratory, a career-level view: the validation
-    the thesis reports is member x Congress (A5, `validation_design`).
+    the thesis reports is member x Congress (see `validation_design`).
     """
     data = frame[frame["in_validation"]]
     members = (
