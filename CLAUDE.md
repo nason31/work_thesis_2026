@@ -11,7 +11,6 @@ Read it fully before writing any code, making decisions, or suggesting architect
 **Institution:** Nova School of Business and Economics (Nova SBE), Lisbon
 **Advisor:** Yufei Shen (Assistant Professor, OTI Management)
 **Timeline:** September 8 – December 8, 2026
-**Next hard deadline:** Meeting 2 with Yufei — October 1–15, 2026 (preliminary findings required)
 **GitHub:** https://github.com/nason31/work_thesis_2026
 **Team:** 4–5 students; same grade for all; each person covers a specific analytical component
 
@@ -108,7 +107,7 @@ Other dtype and value facts, all **[verified 2026-09-21]**:
   **[assumed]** how many — the drop count is not yet recorded. Quantify it
   ("X of Y rows, Z%") before the methodology chapter is written.
 - **Build recipe:** Konsti's
-  [`code/notebooks/01_stanford_dataset.ipynb`](code/notebooks/01_stanford_dataset.ipynb)
+  [`code/notebooks/data_collection/01_stanford_dataset.ipynb`](code/notebooks/data_collection/01_stanford_dataset.ipynb)
   (Colab, committed 2026-10-02) downloads `hein-daily.zip`, merges each
   session and keeps rows with a `speakerid`. It prints counts only *after* that
   drop, and its CSV reads use `on_bad_lines="skip"`, which discards malformed
@@ -123,7 +122,7 @@ and D25 / O8 in `docs/decisions.md`.
 
 - **Raw file:** `data/raw/govinfo/congress_speeches_2016_present.jsonl` (team
   drive), built by Konsti's
-  [`code/notebooks/02_govinfo_dataset.ipynb`](code/notebooks/02_govinfo_dataset.ipynb)
+  [`code/notebooks/data_collection/02_govinfo_dataset.ipynb`](code/notebooks/data_collection/02_govinfo_dataset.ipynb)
   (Colab; needs an api.govinfo.gov key, so it is not run here). The current
   file is the **2026-10-02 re-fetch**: 276,513 rows, 2016-09-12 → 2026-09-30,
   7 columns: `date`, `speaker` (surname), `party`, `icpsr`, **`state`** (full
@@ -422,9 +421,9 @@ LLM-derived scores must be cross-checked against DW-NOMINATE (voting-based ideol
   addressed in the methodology
   section and flagged in code comments. **It is not drawn in the figures**
   (`docs/decisions.md` A10, 2026-11-12: Justus); the text accompanying a
-  time-series figure names it instead. `SOURCE_BREAK_DATE`, `SOURCE_BREAK_YEAR`
-  (2016) and `SOURCE_BREAK_CONGRESS` (114, the mixed-source point on a
-  per-Congress axis) live in `code/src/config.py`.
+  time-series figure names it instead. `SOURCE_BREAK_DATE` and
+  `SOURCE_BREAK_CONGRESS` (114, the mixed-source point on a per-Congress axis)
+  live in `code/src/config.py`.
 - Every row in the merged corpus carries a `source` column, so the break is
   recoverable from the data and not just from a note
 - Do not fabricate or impute data to paper over coverage gaps
@@ -456,6 +455,8 @@ work_thesis_2026/
 │   │   ├── validation_design.py ← the validation the thesis reports (A5): units, within-cell r, member bootstrap
 │   │   ├── analysis.py     ← a run → one row per speech; clustered means, gaps, trends
 │   │   ├── plots.py        ← analysis figures (chambers apart; no source-break line, A10)
+│   │   ├── deep_dive.py    ← deep-dive analysis: control, turnover, events, designs, votes (A7 to A9)
+│   │   ├── deep_dive_plots.py ← figures of the deep dive
 │   │   ├── labeling.py     ← speech type + topic labels: calls, codebook checks, runs (L1–L5)
 │   │   ├── label_eval.py   ← label hand check: sheet, kappa/F1, checks against S8
 │   │   └── prompts/        ← prompt templates as files, logged with every run
@@ -464,12 +465,13 @@ work_thesis_2026/
 │   │                          label_run.py, make_label_check_sheet.py, evaluate_labels.py;
 │   │                          validation: validate_scores.py, validation_grid.py (A5)
 │   ├── tests/              ← pytest; run with `pytest` from the repo root
-│   └── notebooks/          ← exploration; plus Konsti's 01–03 dataset notebooks
-│                              (Colab), which produce the raw files, and
-│                              04_score_analysis (S8 findings for Meeting 2, A1)
+│   └── notebooks/          ← data_collection/ holds Konsti's 01–03 dataset notebooks
+│                              (Colab), which produce the raw files; then
+│                              04_score_analysis (the S8 run, A1)
 │                              and 05_d100k_analysis (the 100k DeepSeek run, P8)
 │                              and 06_overview (substantive speech, members, topics, age; A3, A4)
-│                              and 07_team_findings (findings for the team: gap, movers, validation, terms, newcomers, topics, tone; A6)
+│                              and 07_team_findings (findings: gap, movers, validation, terms, newcomers, topics, tone; A6)
+│                              and 08_deep_dive, 09_deep_dive_extensions, 10_deep_dive_designs_and_votes (A7 to A9)
 ├── data/                   ← git-ignored (shared via team drive)
 │   ├── raw/                ← original, never modified
 │   │   ├── stanford/
@@ -481,19 +483,14 @@ work_thesis_2026/
 │   ├── metrics/            ← tables, evaluation summaries (CSV/JSON) — committed
 │   ├── scores/             ← raw per-model LLM output — committed (E8; GitHub refuses files > 100 MB)
 │   └── labels/             ← raw per-call speech labels — committed (E9)
-├── docs/
-│   └── notes/              ← meeting notes, design decisions, ideas
-└── thesis/
-    ├── chapters/           ← 01_introduction … 07_conclusion
-    ├── figures/            ← final figures, copied from results/plots/
-    ├── references/         ← bibliography
-    └── appendix/
+└── docs/
+    └── notes/              ← meeting notes, design decisions, ideas
 ```
 
 **Rules:**
 - `data/raw/` is read-only — never write to it from scripts
 - Processed outputs go to `data/processed/` or `results/`
-- Figures used in the thesis go to `thesis/figures/` (copy from `results/plots/`)
+- Figures used in the thesis stay in `results/plots/`; the thesis text is not kept in this repo
 - Notebooks are for exploration only — production logic belongs in `code/src/`
 - Raw per-model LLM output goes to `results/scores/` before any aggregation
 - Empty folders are held in git by `.gitkeep`; data is not committed, raw model

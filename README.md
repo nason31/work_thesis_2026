@@ -69,8 +69,9 @@ code/
     prompts/    prompt templates as files, so runs can log the exact text used
     config.py   all paths and shared constants — import, never hardcode
   scripts/      one-off pipeline / analysis scripts that call src/
-  notebooks/    exploration, plus Konsti's three dataset notebooks (Colab)
-                that produce the raw files: 01 Stanford, 02 govinfo, 03 checks
+  notebooks/    analysis notebooks 04 to 10 (see "Reproducing the results")
+    data_collection/  Konsti's three dataset notebooks (Colab) that produce the
+                      raw files: 01 Stanford, 02 govinfo, 03 checks
 data/
   raw/          stanford/ govinfo/ dw_nominate/ — read-only, git-ignored
   processed/    merged corpus — git-ignored
@@ -80,15 +81,10 @@ results/
   scores/       raw per-model LLM output (committed, decisions.md E8)
   labels/       raw per-call speech labels (committed, decisions.md E9)
 docs/notes/     meeting notes, design decisions
-thesis/
-  chapters/     01_introduction … 07_conclusion
-  figures/      final figures, copied from results/plots/
-  references/   bibliography
-  appendix/
 ```
 
-Data and raw model outputs stay out of git — share them via the team drive.
-Folders are kept in git with `.gitkeep` placeholders.
+Data stays out of git: share it via the team drive. The raw model output in
+`results/scores/` and `results/labels/` is committed (docs/decisions.md E8, E9).
 
 ## Building the corpus
 
@@ -127,7 +123,69 @@ any row count that ends up in the thesis. The builds refuse to guess: a
 and the merge stops on any seam overlap, repeated `speech_id` or stale input.
 
 The data switches source on 2016-09-10, inside the 114th Congress. Every row
-carries a `source` column; mark the break in every time-series plot.
+carries a `source` column. The figures do not draw the break
+(docs/decisions.md A10); the text that goes with a time-series figure names it.
+
+## Reproducing the results
+
+Everything the thesis cites traces back to a committed file. The raw scoring and
+labelling output is in git, so the analysis can be re-run without calling any
+API. Scoring and labelling cost money and need a go-ahead each time
+(docs/decisions.md E7), so re-run them only on purpose.
+
+1. **Environment and corpus.** `make setup`, download the raw data (see
+   "Building the corpus"), then `make stanford govinfo corpus crosswalk`.
+2. **Scoring and labelling (done, outputs committed).** The runs on disk, by
+   timestamp:
+
+   | Run | What |
+   |---|---|
+   | `20260923T103556Z` | first pilot, 200 speeches, three models (S1) |
+   | `20261003T100851Z` | S8 stage 1, 208 speeches, three models (P6) |
+   | `20261003T110419Z` | S8 stage 2, 5,200 speeches, DeepSeek and GPT-4o (S15, S16) |
+   | `20261017T182223Z` | speech-type and topic labels for the S8 and `d100k` speeches (L5 to L8) |
+   | `20261018T122536Z` | `d100k`, 99,996 speeches, DeepSeek alone (S19) |
+
+   The commands for each stage are in the docstrings of
+   `code/scripts/pilot_run.py` and `code/scripts/label_run.py`, and in decisions
+   S13, S19 and L5.
+3. **Validation against DW-NOMINATE** (no API calls):
+   `python code/scripts/validation_grid.py --run 20261018T122536Z --label-run 20261017T182223Z --compare-run 20261003T110419Z`
+   gives the headline (A5; about ten minutes). `validate_scores.py` is the
+   speech-level view. The label hand check is `make_label_check_sheet.py` and
+   `evaluate_labels.py` (L4); the coded sheet stays in
+   `data/processed/label_check/` because it holds speech text.
+4. **Notebooks.** Run top to bottom, in this order. They read the committed
+   scores and labels plus the processed corpus and the crosswalk:
+
+   | Notebook | What it does |
+   |---|---|
+   | `04_score_analysis` | the S8 run (5,200 speeches): first results and the model comparison |
+   | `05_d100k_analysis` | the `d100k` run: build comparison, speech types, first pass on the research questions |
+   | `06_overview` | substantive speech, members over time, polarizing topics, age and tenure |
+   | `07_team_findings` | the findings per research question on substantive speech |
+   | `08_deep_dive` | chamber control, opposition within members, topics, turnover |
+   | `09_deep_dive_extensions` | events, cohorts, dissent, keyword lists, topics, tone, laws |
+   | `10_deep_dive_designs_and_votes` | designs, topics over time, roll-call votes |
+
+   Notebook 10 compares what it re-computes with the committed tables and
+   figures and stops where they differ (decisions A9, "Reruns").
+5. **Pilot and validation figures.** `plot_pilot_costs.py`,
+   `plot_pilot_agreement.py`, `plot_pilot_agreement_table.py` and
+   `plot_validation_threshold.py` redraw those figures from committed results.
+
+**Extra inputs for notebooks 09 and 10.** These are git-ignored and not part of
+`make corpus`. `deep_dive.py` points to a `data/raw/external/README.md` that
+does not exist, so this list is the record:
+
+- `data/raw/dw_nominate/HSall_rollcalls.csv` and `HSall_votes.csv`: Voteview,
+  voteview.com/data, next to `HSall_members.csv` (downloaded 2026-11-03).
+- `data/raw/external/countypres_2000-2024.csv`: MIT Election Lab county
+  presidential returns 2000 to 2024 (Harvard Dataverse, doi:10.7910/DVN/VOQCHQ,
+  V20).
+- `data/raw/external/public_laws_by_congress.csv`: public laws per Congress from
+  congress.gov (retrieved 2026-11-02), with the columns `congress_number`,
+  `public_laws` and `complete`.
 
 ## Naming
 

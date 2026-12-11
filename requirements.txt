@@ -31,7 +31,7 @@ statsmodels>=0.14
 
 # --- LLM APIs (S8 ensemble: DeepSeek-V4.1-Flash / GPT-4o; Claude Sonnet 4.6 in pilots) ---
 openai>=1.40           # GPT-4o, and DeepSeek via its OpenAI-compatible API
-anthropic>=0.34        # Claude 3.5 Sonnet
+anthropic>=0.34        # Claude Sonnet 4.6 (pilots only since S15)
 tiktoken>=0.7          # token counting for cost estimates
 tenacity>=8.2          # retry/backoff on rate limits and transient errors
 

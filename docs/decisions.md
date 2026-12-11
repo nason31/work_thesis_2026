@@ -3055,6 +3055,10 @@ manifest.
 
 Move these up into a numbered entry once decided.
 
+Status on 2026-12-11: O7 is settled by D25 and O9 by A5; O8 and O11 are
+addressed (the 2026-10-02 re-fetch; S19) and stay here for the record; O12 is
+settled for the overview analysis by A3. The rest are still open.
+
 ### O12 — Should `speech_type == procedural` replace the "all models scored 0.0" proxy?
 **Raised:** 2026-10-17 (from [L1]) · **To be decided by:** Justus, after the
 hand check ([L4]) · **Settled 2026-10-19 for the overview analysis by [A3]**:
@@ -3322,7 +3326,7 @@ missing `code/scripts/build_stanford_dataset.py` can close this, and the
 methodology chapter needs the figure.
 
 **Update 2026-10-03:** the recipe is now committed as
-`code/notebooks/01_stanford_dataset.ipynb`. It keeps
+`code/notebooks/data_collection/01_stanford_dataset.ipynb`. It keeps
 `merged["speakerid"].notna()` per session but prints counts only after that
 filter (823,341 in total), so the figure is still not recorded. It also reads
 all three per-session files with `on_bad_lines="skip"` and `quoting=3`,

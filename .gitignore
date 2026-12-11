@@ -248,3 +248,6 @@ data/processed/**
 
 # macOS Finder metadata
 .DS_Store
+
+# Claude Code local settings (personal paths and permissions)
+.claude/
