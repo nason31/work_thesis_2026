@@ -44,7 +44,7 @@ STANFORD_CORPUS_PATH: Path = PROCESSED_DIR / "corpus_stanford.parquet"
 STANFORD_PARQUET: Path = RAW_STANFORD / "congress_speeches_2001_2017.parquet"
 
 # The govinfo speeches as published on the team drive, built by Konsti's
-# code/notebooks/02_govinfo_dataset.ipynb (Colab). Download into RAW_GOVINFO.
+# code/notebooks/data_collection/02_govinfo_dataset.ipynb (Colab). Download into RAW_GOVINFO.
 # Must be the 2026-10-02 re-fetch or later: the build requires its `state` key.
 GOVINFO_JSONL: Path = RAW_GOVINFO / "congress_speeches_2016_present.jsonl"
 
@@ -92,18 +92,14 @@ MERGED_BUILD_STATS_PATH: Path = METRICS_DIR / "merged_build_stats.json"
 CROSSWALK_STATS_PATH: Path = METRICS_DIR / "crosswalk_build_stats.json"
 CROSSWALK_UNMATCHED_PATH: Path = METRICS_DIR / "crosswalk_unmatched.csv"
 
-# --- thesis ------------------------------------------------------------
-THESIS_DIR: Path = REPO_ROOT / "thesis"
-FIGURES_DIR: Path = THESIS_DIR / "figures"  # final figures, copied from PLOTS_DIR
-
 # --- analysis constants ------------------------------------------------
 # Where Stanford hands over to govinfo. govinfo yields about 20% fewer House and
-# 38% fewer Senate speeches per year (measured, docs/decisions.md O8), so mark
-# the break in every time-series plot (CLAUDE.md: "do not ignore the
-# gap"). The break falls inside the 114th Congress, not on a Congress boundary:
-# on a per-Congress axis, the 114th is the mixed-source point.
+# 38% fewer Senate speeches per year (measured, docs/decisions.md O8). The
+# figures do not draw the break (docs/decisions.md A10); the text that goes with
+# a time-series figure names it instead. The break falls inside the 114th
+# Congress, not on a Congress boundary: on a per-Congress axis, the 114th is the
+# mixed-source point.
 SOURCE_BREAK_DATE: dt.date = dt.date(2016, 9, 10)
-SOURCE_BREAK_YEAR: int = SOURCE_BREAK_DATE.year
 SOURCE_BREAK_CONGRESS: int = 114
 YEAR_RANGE: tuple[int, int] = (2001, 2025)
 
@@ -119,10 +115,6 @@ PRESIDENTS_BY_CONGRESS: dict[int, tuple[str, str]] = {
     117: ("Biden", "D"), 118: ("Biden", "D"),
     119: ("Trump", "R"),
 }  # fmt: skip
-
-# Stanford data covers the 107th-114th Congress. Primary aggregation is by
-# Congress, not calendar year (CLAUDE.md "Decided -- data decisions").
-CONGRESS_RANGE_STANFORD: tuple[int, int] = (107, 114)
 
 # Corpus build: drop speeches shorter than this many words. Inclusive, so a
 # 50-word speech is kept. Strips procedural filler ("I yield back the balance
@@ -328,11 +320,6 @@ SCORE_PROMPT_PATH: Path = PROMPTS_DIR / "score_speech.txt"
 # Seed for every sampling step, logged with each run so a pilot can be redrawn.
 RANDOM_SEED: int = 42
 
-# Pilot size. CLAUDE.md: always run 100-500 speeches before any larger run.
-# There is no full-corpus run; the main results use the S8 sample below (S11).
-# The first pilot (2026-09-23) used 200, stratified party x congress.
-PILOT_SAMPLE_SIZE: int = 200
-
 # Stratification keys for the sample, and how many speeches per cell.
 # party x congress x chamber = 2 x 13 x 2 = 52 cells over the merged corpus
 # (107th-119th); at 100 each that is 5,200 speeches. The smallest cell (119th,
@@ -396,7 +383,6 @@ DEFAULT_CONCURRENCY: int = 1
 # Rather than set it on one model of three and imply the ensemble is uniformly
 # configured, every model runs at its provider default, and every run manifest
 # records that. See docs/decisions.md S2a.
-SCORING_TEMPERATURE = None
 
 # Score bounds the prompt promises. Responses outside these are recorded as
 # failures rather than clipped -- a model ignoring the scale is a finding.

@@ -1125,14 +1125,6 @@ KEYWORD_EXCLUDE: dict[str, tuple[str, ...]] = {
     "undo": (),
 }  # fmt: skip
 
-#: What a true hit is, written into each check sheet (HALT 2, A8).
-KEYWORD_CHECK_DEFINITIONS: dict[str, str] = {
-    "cooperation": "the passage speaks about cooperation between the parties",
-    "hostility": "the word describes political opponents or their policies",
-    "other_party": "the words mean the other party",
-    "deficit": "the passage is about public finances",
-    "undo": "the passage is about taking back laws or decisions",
-}
 KEYWORD_CHECK_SIZE: int = 50
 KEYWORD_CONTEXT: int = 150
 
