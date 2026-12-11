@@ -231,8 +231,8 @@ data/processed/**
 !data/**/.gitkeep
 
 # Raw LLM output in results/ IS committed: per-model scores in results/scores/
-# (decision E8, 92 MB) and per-call speech labels in results/labels/
-# (E9, 42 MB). Largest file 67 MB; GitHub refuses any file over 100 MB.
+# (92 MB) and per-call speech labels in results/labels/ (42 MB).
+# Largest file 67 MB; GitHub refuses any file over 100 MB.
 
 # LaTeX build artifacts
 *.aux
