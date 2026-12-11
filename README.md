@@ -69,7 +69,7 @@ code/
     prompts/    prompt templates as files, so runs can log the exact text used
     config.py   all paths and shared constants — import, never hardcode
   scripts/      one-off pipeline / analysis scripts that call src/
-  notebooks/    analysis notebooks 04 to 10 (see "Reproducing the results")
+  notebooks/    analysis notebooks 04 to 11 (see "Reproducing the results")
     data_collection/  Konsti's three dataset notebooks (Colab) that produce the
                       raw files: 01 Stanford, 02 govinfo, 03 checks
 data/
@@ -167,6 +167,7 @@ API. Scoring and labelling cost money and need a go-ahead each time
    | `08_deep_dive` | chamber control, opposition within members, topics, turnover |
    | `09_deep_dive_extensions` | events, cohorts, dissent, keyword lists, topics, tone, laws |
    | `10_deep_dive_designs_and_votes` | designs, topics over time, roll-call votes |
+   | `11_deep_dive_checks` | the extra checks and figures for the six main findings (A12) |
 
    Notebook 10 compares what it re-computes with the committed tables and
    figures and stops where they differ (decisions A9, "Reruns").
@@ -174,7 +175,7 @@ API. Scoring and labelling cost money and need a go-ahead each time
    `plot_pilot_agreement.py`, `plot_pilot_agreement_table.py` and
    `plot_validation_threshold.py` redraw those figures from committed results.
 
-**Extra inputs for notebooks 09 and 10.** These are git-ignored and not part of
+**Extra inputs for notebooks 09 to 11.** These are git-ignored and not part of
 `make corpus`. `deep_dive.py` points to a `data/raw/external/README.md` that
 does not exist, so this list is the record:
 

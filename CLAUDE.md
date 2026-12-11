@@ -472,6 +472,7 @@ work_thesis_2026/
 │                              and 06_overview (substantive speech, members, topics, age; A3, A4)
 │                              and 07_team_findings (findings: gap, movers, validation, terms, newcomers, topics, tone; A6)
 │                              and 08_deep_dive, 09_deep_dive_extensions, 10_deep_dive_designs_and_votes (A7 to A9)
+│                              and 11_deep_dive_checks (checks for the main findings; A12)
 ├── data/                   ← git-ignored (shared via team drive)
 │   ├── raw/                ← original, never modified
 │   │   ├── stanford/

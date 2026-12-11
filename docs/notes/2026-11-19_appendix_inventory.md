@@ -3,7 +3,7 @@
 2026-11-19 · Konstantin · decided in `docs/decisions.md` A11
 
 Run `d100k` (`20261018T122536Z`), labels `20261017T182223Z`, substantive speech
-(A3). Figures in `results/plots/` (thesis copies in `thesis/figures/`), tables
+(A3). Figures in `results/plots/`, tables
 in `results/metrics/`; `<RUN>` = `20261018T122536Z`. Intervals: 95%, clustered
 by member; bootstraps 1,000 draws, seed 42. House and Senate apart (O8). The
 source break (2016-09-10, inside the 114th Congress) is not drawn on any figure
