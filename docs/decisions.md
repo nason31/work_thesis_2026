@@ -2716,6 +2716,221 @@ last ran (label run `20261017T182223Z` was extended, L8): the 113th Senate has
 
 ---
 
+### A11 — The final run of notebooks 07–10: thesis figures, two checks, appendix tables
+**Date:** 2026-11-19 · **Status:** active · **Decided by:** Konstantin (what the
+thesis shows, the checks, the saving rules); implementation by the agent
+
+Last run of notebooks 07–10 before the thesis is finished. **No number changes:**
+every table that already existed is identical to its committed version, or equal
+to floating-point noise under [A9]'s rule (relative 1e-12, absolute 1e-15, same
+text, columns and shape) and then restored from git. Only new tables are added.
+
+- **Figure texts.** "Preliminary." and "Labels not yet hand-checked." are gone
+  from every title and subtitle (notebook 10's `SUB` constant is removed), and
+  so is every mention of the source break on a figure ("114→115 coincides with
+  the source break", "114th Congress Stanford speeches only", "Roll calls are
+  not affected by the speech source change"). This completes [A10]: the
+  break is named in the notebooks' prose, the code comments and the methodology,
+  not on a figure. Notebook 07 (Justus's, [A6]) changed in its subtitle strings
+  only. Note: the committed PNGs of notebooks 09 and 10 still showed the dashed
+  line, because [A10] changed the code but 10 never overwrote a figure; this run
+  regenerates them.
+- **Subtitles are wrapped to the panels.** `deep_dive_plots.place_header` (and
+  `wrap_header` for a figure drawn by `plots.py`) puts the title and subtitle
+  above the laid-out panels and wraps the subtitle to the width of the panels,
+  tick labels and legends, so a figure is no wider than its content.
+  `plots.py` is unchanged. **Rejected:** shorter subtitles (they carry the
+  design); line breaks by hand (they break again with every new text).
+- **Layout fixes, content unchanged:** `plot_term_coefficients` shares the rows
+  (labels once, on the left; `deepdive_last_congress`,
+  `deepdive_names_other_party_power`); `plot_yearly_keyword_lines` drops the
+  legend for a single list (`deepdive_names_other_party`); the cohort axis shows
+  Congress numbers (`deepdive_cohort_vs_continuing`); `plot_rollcall_undo` and
+  `plot_common_ground` put one legend below the panels; the constellation ticks of
+  `deepdive_control_cells_*` break onto three lines, so neighbouring labels no
+  longer run into each other.
+- **Thesis versions** (new files; optional parameters whose defaults leave the
+  existing figures as they were): `deepdive_common_ground_overlap` (the overlap
+  coefficient only: all substantive speech bold with its band, the four policy
+  blocks thin, no crossing shares, no "other"); `deepdive_opposition_models_model_c`
+  (model C only, tone above extremity); `deepdive_wh_event_study_tone` (main
+  text) and `deepdive_wh_event_study_extremity` (appendix, its pre-trend check
+  fails, [A9]); `deepdive_power_words_deficit` (deficit words only).
+- **The opposition's tone per presidency** (`opposition_escalation`, notebook
+  10 section 11): per chamber and presidency (`presidencies`: Bush, Obama,
+  Trump I, Biden, Trump II), each party's tone as the **unweighted** mean of its
+  per-Congress means from `findings_tone_cells`. **Rejected:** speech-weighted
+  means (the sample has the same quota per Congress, but the 119th is one year).
+  Reproduces the values in the text, by assert. Table
+  `deepdive_opposition_escalation`.
+- **Robustness: the days before the inauguration** (notebook 10 section 12).
+  The president is assigned per Congress, so from the start of a new Congress to
+  19 January `in_opposition` follows the incoming president. Days dropped:
+  **3 to 19 January**, not [A9]'s 3 to 20: the presidency changes at noon on
+  the 20th and the Senate usually sits after the inauguration that day.
+  Variant A (as decided) drops them in 2001 and 2021, variant B in all five
+  years with a new president (2001, 2009, 2017, 2021, 2025). Re-estimated with
+  the existing functions and their defaults (`power_estimates`): model C, the
+  power ladder, the White House event study, tone and extremity; the main
+  estimates reproduce the committed tables by assert. Table
+  `deepdive_robustness_january`. Result: A drops 101 substantive speeches (House 81, Senate 20), B 634 (393, 241). Of 60 estimates per variant none changes sign; the largest shift is 0.008 (A) and 0.009 (B), the mean 0.001 and 0.003. One significance changes, at the 5% line: in B the tone of Senate Republicans holding only their chamber (out of the White House, majority kept) goes from +0.032 [−0.001, +0.066] to +0.034 [+0.000, +0.068]. The event study's tone jump at k = 0 grows slightly (House +0.142 → +0.145 / +0.148, Senate +0.184 → +0.190 / +0.193), its tone pre-trend stays at zero, and the extremity pre-trend still fails (House −0.042, Senate +0.067 / +0.066). The misassigned January days do not drive the findings; if anything they dampen them slightly.
+- **Appendix tables:** the two CRA tables notebook 10 only displayed
+  (`deepdive_rollcall_cra_per_congress`, `deepdive_rollcall_cra_results`), and
+  `KEYWORD_LISTS` as `deepdive_keyword_lists.csv` (list, term). Inventory of the
+  appendix material: `docs/notes/2026-11-19_appendix_inventory.md`.
+- **Saving rules for this run:** notebook 10 overwrites a figure that differs
+  and lists it; existing tables keep [A9]'s rule and are never rewritten (a
+  table beyond noise stops the run before anything is written). Notebooks
+  07–09 write their tables directly; afterwards each is compared with its
+  committed version under the same rule and restored with `git checkout` when
+  within noise. **Outcome:** 11 tables of 07–09 were within noise and restored.
+  Three tables of notebook 07 (`findings_party_trends`,
+  `findings_party_trends_by_topic_block`, `findings_tone_trends`) differed beyond
+  the rule in `se`, `ci_low`, `ci_high` and `p` only, by at most 6e-11 relative
+  (1.1e-12 absolute); estimates, text, columns and shape were identical.
+  Konstantin decided (2026-11-19) to treat them as floating-point noise and
+  restore them too. Every committed table is byte-identical after the run.
+
+**Follow-up, 2026-11-19** (decided by Konstantin; implementation by the agent).
+Notebooks 08–10 re-run under the saving rules above; 07 not touched. 08 and 09
+now save through `deep_dive.save_tables` ([A9]'s rule, nothing written if a
+table differs beyond it), so no existing table is rewritten.
+
+1. **Majority against minority:** `deepdive_tone_majority_minority.png`
+   (notebook 10, section 13) — House, economic debates, from
+   `deepdive_tone_by_topic`; roles from `HOUSE_MAJORITY`
+   (`majority_minority_tone`); one line per role, points in the colour of the
+   party in that role. Assert: the minority is harsher in 12 of 13 Congresses,
+   the exception is the 118th.
+2. **Gap decomposition, 107th → 118th only:**
+   `deepdive_gap_decomposition_107_118.png`, from the existing table
+   (`plot_gap_decomposition` with `comparisons=("107→118",)`).
+3. **Turnover, 2001–2025 only:** `deepdive_turnover_2001_2025.png`
+   (`plot_turnover` with `windows=("2001–2025 (107th–119th)",)`).
+4. **Readable topic labels on the figures of notebooks 08–10:** Economy,
+   Governance, Security & foreign policy, Social & cultural, Other
+   (`deep_dive_plots.TOPIC_LABELS`). Display only: every table keeps the codes
+   of `config.TOPIC_BLOCKS`.
+
+---
+
+### A12 — Checks of the six findings (notebook 11)
+**Date:** 2026-11-28 · **Status:** active · **Decided by:** Konstantin (the checks, the
+variants, the samples and the figures); implementation by the agent
+
+After the third advisory meeting the thesis concentrates on six findings of its own.
+`code/notebooks/11_deep_dive_checks.ipynb` adds the checks and figures they need, on the
+`d100k` run ([S19]) and its labels ([L8]), substantive speech ([A3]), and Voteview's files as
+notebook 10 reads them ([A9]). Logic in `deep_dive.py`, figures in `deep_dive_plots.py`, tests in
+`test_deep_dive.py`. **No committed number changes:** every committed table and figure is
+byte-identical; new tables go through `save_tables` ([A11]); every rebuilt committed estimate is
+checked by assert before use (party-unity shares, turnover steps, model C, the topic-block gap
+estimator). Chambers never pooled ([O8]); intervals clustered by member; bootstrap 1,000 draws,
+seed 42.
+
+**1. Speeches and votes, step by step (Finding 2).** Party-unity votes per Congress and chamber in
+four variants: all roll calls, final passage, final passage without CRA resolutions (`cra` of
+`flag_rollcall_undo`), final passage without motions to suspend the rules. The suspension rule is
+one constant, `SUSPENSION_RULE`, now also used inside `FINAL_PASSAGE_PATTERN` (its compiled
+pattern is unchanged, by test). The speech gap is **not re-estimated**: the committed
+`deepdive_steps_decomposition` (total, all blocks — the policy-debate jumps), with its interval.
+Per step: change in the gap and in each share (points), counts before and after, White House
+step from `PRESIDENTS_BY_CONGRESS`. Per chamber and variant: Pearson r of the step changes (12
+steps; 11 without 118→119) with `fisher_interval`; how many of the four largest share increases
+fall on the four White House steps, with the hypergeometric P of at least that many; level r raw
+and detrended (`measure_gap_correlation`, complete Congresses; policy-debate gap, so it differs
+from notebook 10's substantive-speech values). **Rejected:** re-estimating the gap (two estimates
+of one series); a test of the step relation beyond description (12 steps). Results: Senate final
+passage r = +0.82 [+0.47, +0.95] (11 steps +0.80); the four largest increases are the four White
+House steps (P = 0.002; 2009 +28.9, 2017 +25.3, 2021 +19.7, 2025 +27.5 points). Without CRA
+resolutions r = +0.44 [−0.18, +0.81], 3 of 4 (P = 0.067): 2017 turns to −6.0 (19 of the 115th's
+42 final-passage votes were CRA resolutions), 2025 +53.2. House: no relation (r −0.21 to −0.36,
+intervals across zero). The Senate has no suspension motions, so that variant equals final
+passage there. Tables `deepdive_rollcall_steps`, `deepdive_rollcall_steps_summary`; figures
+`deepdive_rollcall_steps.png`, `deepdive_rollcall_steps_senate.png`. **Not used in the thesis
+(decided 2026-11-28):** the step comparison of votes stays in the repo (`results/plots/`, the
+tables, notebook 11), but the thesis contrasts speeches with votes and does not show it; the copy
+in `thesis/figures/` was removed.
+
+**2. Adaptation and replacement per step (Findings 3, 4).** `bootstrap_turnover_steps`: [A7]'s
+per-step decomposition with percentile intervals from the same member bootstrap as
+`bootstrap_turnover` (same classification, draws and seed); point estimates reproduce
+`deepdive_turnover_steps`. Raw sign kept, outward-signed columns added (D × −1, bounds swapped).
+Results: all eight White House losers' stayers move outward with intervals above zero (+0.072 to
++0.201); one of eight winners does (House D 2009). Replacement is outward in 9 / 12 / 9 / 10 of 12
+steps (House D, House R, Senate D, Senate R), above zero in 2 / 6 / 1 / 5. [A5]'s caveat stands:
+adaptation rests on change over time (r = 0.14). Tables `deepdive_turnover_steps_ci`,
+`deepdive_turnover_steps_summary`; figure `deepdive_turnover_steps.png` (thesis).
+
+**3. Two checks of model C for positions (Finding 3).** (a) Model C for extremity with the
+speech's tone as an extra term (`model_c_with_control`), after model C is reproduced
+(`check_reproduces`). Out of the White House: House R +0.089 → +0.033 [+0.020, +0.047], Senate R
++0.096 → +0.043 [+0.023, +0.063], Senate D +0.069 → +0.012 [−0.011, +0.035], House D +0.019 →
+−0.018. Tone and ideology come from one model call, so the control bounds, not separates, them.
+(b) Model C on votes (`nokken_poole_panel`, `nokken_poole_models`): one row per member and
+Congress, Nokken-Poole dimension 1 outward-signed, member fixed effects (ICPSR), clustered by
+member. Main sample: every D and R member 107th–119th, independents with their caucus
+(`voteview_caucus_party`, [D2]/[D18]; delegates and excluded independents out), 7,118 units.
+Variant: units with at least one substantive speech in the sample (member × Congress × chamber;
+5,855). **Rule (decided):** a Senate whose majority changed within the Congress takes the majority
+that held for most of its days (`majority_for_most_days`): D in the 107th (D 593 days, R 137) and
+the 117th. **Rejected:** dropping those Congresses (loses two of thirteen); splitting them by date
+(one score per Congress). Result: no opposition effect in votes (−0.014 to +0.009; only House D
++0.006 [+0.001, +0.011] clears zero), none for the chamber minority; the same in the variant.
+Roll-call scores also depend on what the majority puts to a vote. Tables
+`deepdive_opposition_tone_control`, `deepdive_opposition_nokken_poole`.
+
+**4. The chamber comparison as bars (Finding 5).** The committed `deepdive_chamber_flip_did`
+(main variant, own change) and `deepdive_chamber_flip_cases`, no new estimation: per case the
+change among the members who lost their chamber and among the same party in the other chamber,
+labelled by the year of the new Congress (2011, 2015, 2019, 2023). **Placebo rule (decided
+2026-11-28):** the thesis reports the placebo one Congress earlier only for the three cases in
+which neither chamber changed hands in the earlier step — 111→112, 113→114, 115→116; 117→118 is
+left out because the Senate itself changed hands in the 117th. Estimated by
+`chamber_flip_did(..., cases=...)` (a new optional parameter; the default pools every case, so
+every existing output is unchanged) on notebook 10's placebo data, rebuilt and checked against
+every committed placebo row first. Table `deepdive_chamber_flip_placebo_clean` (per case, own
+change, pooled). The subtitle gives the pooled difference of the four cases and this placebo.
+Tone: pooled +0.106 [+0.078, +0.134], placebo −0.014 [−0.037, +0.009]; extremity +0.085 [+0.058,
++0.111], placebo −0.016 [−0.049, +0.016]. The committed four-case placebo (tone +0.027 [+0.004,
++0.049]) is carried by 117→118 (+0.127). Note: [A9] lists 115→116's placebo (114→115) as not
+clean because it spans the 2016-09-10 source break; it is in the three by this rule. Without it
+(A9's two read cases, shown in the notebook, not saved) tone −0.012 [−0.040, +0.016], extremity
++0.009 [−0.030, +0.048]. **Rejected:** the four-case pool (the Senate changed hands within the
+117th). Figures `deepdive_chamber_flip_bars_tone.png` (thesis, main
+text), `deepdive_chamber_flip_bars_extremity.png` (thesis, appendix).
+
+**5. Party gap per topic and Congress (Finding 6).** Per chamber, Congress and the 11 topics
+(policy debates), R − D with the estimator of the gap tables (`cell_means`, `party_gap`; checked
+against `findings_party_gap_by_topic_block`), speeches and members per party, `below_min` where
+the smaller party cell holds fewer than 30 speeches (49 of 286 cells). Immigration: House 0.69 →
+1.46, Senate 0.25 → 1.49; largest step House 112→113 (+0.39), Senate 118→119 (+0.33). Table
+`deepdive_topic_gap_by_congress`.
+
+**6. The position findings in calm speeches (a check of Findings 2 and 3; decided 2026-11-28).**
+Only substantive speeches whose tone lies strictly below the median tone of their chamber over the
+whole period (`calm_speeches`; median 0.35 in both chambers; 46.6% of House and 46.3% of Senate
+speeches kept; smallest party × Congress cell 320 / 279). Recomputed with the existing functions:
+the policy-debate gap per Congress (`cell_means`, `party_gap`) and the twelve steps as in
+`deepdive_steps_decomposition` (`bootstrap_step_decomposition`, total, all blocks), White House
+steps marked (`gap_and_steps`; table `deepdive_calm_steps`, main rows alongside); the stayers'
+adaptation per step as in `deepdive_turnover_steps` with the member bootstrap of
+`bootstrap_turnover_steps` (table `deepdive_calm_turnover`). **This is a check, not an estimate:**
+losing power raises tone, so the calm speeches of the losing side are a selected group, and the
+check cannot separate a change in position from a change in tone (both come from one model call).
+Results: the calm gap is about half the level and grows far less (House 0.28 → 0.35 against 0.54 →
+1.07; Senate 0.27 → 0.41 against 0.47 → 1.11). In the Senate the four largest calm steps are still
+the four White House steps, at about half the size (+0.126, +0.114, +0.051, +0.104; two intervals
+above zero); in the House two of four lie above zero (2009 +0.114, 2021 +0.063). The losers'
+adaptation does not hold: one of eight intervals above zero (Senate R 2009 +0.046 [+0.006,
++0.084]; main: eight of eight), one below (House D 2025 −0.066 [−0.115, −0.015]); the winners'
+stayers move outward in four of eight (main: one). The losers' outward move therefore coincides
+with their speeches turning harsher, as model C with tone as a control already suggested (3a).
+**Rejected:** a per-Congress or per-party median (it would move with the effect being checked);
+keeping ties at the median (7% of speeches at exactly 0.35).
+
+---
+
 ## Labels
 
 A second pass that gives each speech a **speech type** and, for policy debate,
