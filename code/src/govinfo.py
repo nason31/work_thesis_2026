@@ -1,7 +1,7 @@
-"""Build the processed govinfo side of the corpus from Konsti's JSONL.
+"""Build the processed govinfo side of the corpus from the notebook's JSONL.
 
 The raw file (``congress_speeches_2016_present.jsonl``) is produced by
-``code/notebooks/data_collection/02_govinfo_dataset.ipynb`` (Konsti, run in Colab). Profiling
+``code/notebooks/data_collection/02_govinfo_dataset.ipynb`` (run in Colab). Profiling
 it on 2026-09-27 found four upstream problems; see
 docs/notes/2026-09-27_govinfo_data_reality.md. The 2026-10-02 re-fetch fixed a
 fifth at the source -- only the first 100 granules of each day were fetched,
@@ -524,7 +524,7 @@ def _resolve_party(term: Term, day: dt.date) -> tuple[str | None, str, bool]:
         f"{term.bioguide} ({term.last}, {term.state}) is {party_name} "
         f"on {day} (caucus: {caucus}) and no rule covers them. Add them to "
         "GOVINFO_CAUCUS_PARTY or GOVINFO_EXCLUDED_MEMBERS in code/src/config.py "
-        "and record the choice in docs/decisions.md. The build refuses to guess."
+        "and say why in a comment next to the entry. The build refuses to guess."
     )
 
 
@@ -541,7 +541,7 @@ def build_govinfo_corpus(
     """Build the processed govinfo corpus.
 
     Args:
-        src: Konsti's JSONL. Read only; never modified.
+        src: the notebook's JSONL. Read only; never modified.
         dst: Output parquet, GOVINFO_SCHEMA.
         legislators: congress-legislators JSON files.
         min_word_count: Applied to the *cleaned* text, inclusive.

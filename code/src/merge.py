@@ -249,12 +249,12 @@ def _check_seam(
     if stanford_last >= SOURCE_BREAK_DATE:
         raise ValueError(
             f"{stanford.path} runs to {stanford_last}, past the source break "
-            f"{SOURCE_BREAK_DATE}; govinfo covers from there (docs/decisions.md D15)"
+            f"{SOURCE_BREAK_DATE}; govinfo covers from there (decision D15)"
         )
     if govinfo_first < SOURCE_BREAK_DATE:
         raise ValueError(
             f"{govinfo.path} starts {govinfo_first}, before the source break "
-            f"{SOURCE_BREAK_DATE}; Stanford covers until then (docs/decisions.md D15)"
+            f"{SOURCE_BREAK_DATE}; Stanford covers until then (decision D15)"
         )
     if govinfo_last > GOVINFO_END_DATE:
         raise ValueError(

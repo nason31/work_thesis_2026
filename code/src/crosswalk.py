@@ -280,7 +280,7 @@ def _check_speakerids(stanford: pd.DataFrame) -> None:
     if bad:
         raise ValueError(
             f"speakerid(s) {bad[:_SHOW]} do not start with their Congress; the "
-            "speakerid layout the crosswalk relies on (docs/decisions.md D22) "
+            "speakerid layout the crosswalk relies on (decision D22) "
             "does not hold"
         )
 
@@ -376,7 +376,7 @@ def _person_bioguides(units: pd.DataFrame, matches: list[_Match], vv) -> dict:
         raise ValueError(
             "speakerid person part(s) matched to more than one member across "
             f"Congresses: {shown}. Carrying matches across Congresses on the "
-            "speakerid (docs/decisions.md D22) is unsafe for them."
+            "speakerid (decision D22) is unsafe for them."
         )
     return {pid: next(iter(b)) for pid, b in seen.items()}
 

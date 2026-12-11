@@ -381,7 +381,7 @@ def _scan_metadata(src: Path, limit: int | None) -> _MetadataScan:
             f"{sorted(EXPECTED_PARTIES)} that no rule resolves:\n"
             + "\n".join(f"  {k}: {v} rows" for k, v in sorted(stray_parties.items()))
             + "\n\nDecide how each should be handled and encode it in "
-            "code/src/config.py, then record it in CLAUDE.md."
+            "code/src/config.py and say why in a comment next to the entry."
         )
 
     return _MetadataScan(rows_read=rows_read, duplicate_id_candidates=duplicates)
@@ -412,7 +412,7 @@ def _raise_unhandled_independents(
         + "\n\nAdd each speakerid to CAUCUS_PARTY (caucus assignment), "
         "PARTY_CORRECTIONS (the source label is wrong) or EXCLUDED_MEMBERS "
         "(no defensible assignment) in code/src/config.py, and record the "
-        "choice in CLAUDE.md's 'Decided — data decisions' section. The build "
+        "choice in a comment next to the entry. The build "
         "refuses to guess.\n"
         "Note: speakerid encodes the congress, so a member serving several "
         "congresses needs one entry per congress."

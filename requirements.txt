@@ -23,7 +23,6 @@ PyYAML>=6.0
 
 # --- plotting ---
 matplotlib>=3.8
-seaborn>=0.13
 
 # --- stats / validation against DW-NOMINATE ---
 scipy>=1.13

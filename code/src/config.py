@@ -26,7 +26,7 @@ DATA_DIR: Path = Path(os.getenv("THESIS_DATA_DIR", REPO_ROOT / "data"))
 # --- data --------------------------------------------------------------
 RAW_DIR: Path = DATA_DIR / "raw"  # read-only, never written to
 RAW_STANFORD: Path = RAW_DIR / "stanford"  # 2001-2016, Gentzkow/Shapiro/Taddy
-RAW_GOVINFO: Path = RAW_DIR / "govinfo"  # 2016-09-10 onward, Konsti's pipeline
+RAW_GOVINFO: Path = RAW_DIR / "govinfo"  # 2016-09-10 onward, from the govinfo notebook
 RAW_DW_NOMINATE: Path = RAW_DIR / "dw_nominate"  # VoteView validation scores
 PROCESSED_DIR: Path = DATA_DIR / "processed"
 
@@ -39,12 +39,12 @@ CORPUS_PATH: Path = PROCESSED_DIR / "corpus.parquet"
 # Processed Stanford side, 2001-01-03 .. 2016-09-09. Built by `make stanford`.
 STANFORD_CORPUS_PATH: Path = PROCESSED_DIR / "corpus_stanford.parquet"
 
-# The Stanford parquet as published on the team drive. Not in the repo --
+# The Stanford parquet (see the README, section Data). Not in the repo --
 # download it into RAW_STANFORD before running the corpus build.
 STANFORD_PARQUET: Path = RAW_STANFORD / "congress_speeches_2001_2017.parquet"
 
-# The govinfo speeches as published on the team drive, built by Konsti's
-# code/notebooks/data_collection/02_govinfo_dataset.ipynb (Colab). Download into RAW_GOVINFO.
+# The govinfo speeches, built by
+# code/notebooks/data_collection/02_govinfo_dataset.ipynb (Colab). Put into RAW_GOVINFO.
 # Must be the 2026-10-02 re-fetch or later: the build requires its `state` key.
 GOVINFO_JSONL: Path = RAW_GOVINFO / "congress_speeches_2016_present.jsonl"
 

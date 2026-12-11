@@ -5,7 +5,7 @@ Usage (from the repo root):
     python code/scripts/build_govinfo_corpus.py --limit 20000   # smoke run first
     python code/scripts/build_govinfo_corpus.py                 # full run
 
-Needs data/raw/govinfo/congress_speeches_2016_present.jsonl (team drive) and the
+Needs data/raw/govinfo/congress_speeches_2016_present.jsonl (see the README) and the
 congress-legislators JSON in data/raw/congress_legislators/. What the build
 repairs and why: docs/notes/2026-09-27_govinfo_data_reality.md.
 
