@@ -30,7 +30,6 @@ every number in the thesis to a file.
 - [Notebooks and figures](#notebooks-and-figures)
 - [Key numbers](#key-numbers)
 - [Limitations of the data and the code](#limitations-of-the-data-and-the-code)
-- [Working rules and provenance](#working-rules-and-provenance)
 - [Use of AI tools](#use-of-ai-tools)
 - [License](#license)
 
@@ -360,27 +359,6 @@ percent and bill introductions 3.7 percent.
 - **The last year is partial.** The 119th Congress covers 2025 only.
 - **Upstream drops.** The Stanford build dropped speeches without a matched
   speaker before this project received the data, and the number is not recorded.
-
-## Working rules and provenance
-
-- `data/raw/` is read-only. Scripts never write there.
-- Raw per-call scores go to `results/scores/` before any aggregation.
-- Files and folders use lowercase with underscores. Run outputs carry model and
-  date so runs stay distinguishable.
-- Format with `black`, lint with `ruff`. `make lint` must pass.
-
-During the project the authors kept a decision log (`docs/decisions.md`), project
-notes (`docs/notes/`) and a working guide (`CLAUDE.md`). They are not part of this
-final tree, and the code comments describe what the code does without citing
-them. A few output strings and notebook labels still use the log's entry codes;
-"S8" is the 5,200-speech comparison run of notebook 04. The log is still in the
-git history, for example:
-
-```bash
-git show d6aecaa:docs/decisions.md
-git show d6aecaa:CLAUDE.md
-git ls-tree -r --name-only d6aecaa docs/notes
-```
 
 ## Use of AI tools
 
