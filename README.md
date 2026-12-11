@@ -59,8 +59,9 @@ govinfo speeches  (2016-09-10 to 2025-12-31)  ─┘   580,007 rows     99,996 s
    sample is scored.
 3. **Scoring.** One zero-shot call per speech returns an ideology score and a
    tone score, using the prompt in `code/src/prompts/score_speech.txt`. The main
-   run uses DeepSeek-V4.1-Flash in thinking mode alone. GPT-4o and Claude
-   Sonnet 4.6 were used in the pilots and in the 5,200-speech model comparison.
+   run uses DeepSeek-V4.1-Flash in thinking mode alone. The two-part pilot
+   (Section 4.1 of the thesis) compared it with GPT-4o and Claude Sonnet 4.6 on
+   208 speeches, and with GPT-4o alone on 5,200 speeches.
    A score outside its allowed range counts as a failed call and is never
    clipped. The raw output of every call is saved before anything is aggregated.
 4. **Labels.** A second, separate call with a closed codebook assigns each
@@ -266,9 +267,9 @@ Re-running the analysis needs no API calls. The runs on disk, by timestamp:
 
 | Run | What |
 |---|---|
-| `20260923T103556Z` | first pilot, 200 speeches, DeepSeek, GPT-4o and Claude Sonnet 4.6 |
-| `20261003T100851Z` | model comparison stage 1, 208 speeches, three models |
-| `20261003T110419Z` | model comparison stage 2, 5,200 speeches, DeepSeek and GPT-4o |
+| `20260923T103556Z` | early pipeline test, 200 speeches, three models (not reported in the thesis) |
+| `20261003T100851Z` | pilot part 1, 208 speeches, DeepSeek, GPT-4o and Claude Sonnet 4.6 |
+| `20261003T110419Z` | pilot part 2, all 5,200 pilot speeches, DeepSeek and GPT-4o |
 | `20261017T182223Z` | speech-type and topic labels for the compared and `d100k` speeches |
 | `20261018T122536Z` | **main run** `d100k`, 99,996 speeches, DeepSeek-V4.1-Flash alone |
 
@@ -349,13 +350,14 @@ percent and bill introductions 3.7 percent.
 - **Sources differ at the break.** The govinfo extraction loses some late-day
   Senate statements compared with the Stanford data, which is one reason the
   speech-type labels are used as filters.
-- **Party and ICPSR gaps.** A speaker whose surname is shared by several
-  members serving at the same time gets no party and no ICPSR unless the text or
-  the state settles it. Non-voting delegates never have an ICPSR. Rare mid-term
-  party switches are only partly captured, because `congress-legislators`
-  records party per term.
-- **Trailing markup.** A small number of govinfo speeches end in leftover HTML
-  tags from a document boundary.
+- **Party and member gaps.** A govinfo speaker whose surname is shared by
+  several members serving at the same time, with no state in the text to settle
+  it, is dropped from the corpus. Non-voting delegates have no ICPSR and are
+  dropped too. Of the 580,007 corpus speeches, 765 cannot be linked to exactly
+  one Voteview member and are left out of the validation only.
+- **Mid-term party switches.** govinfo speeches carry the party of the day of
+  the speech. Stanford speeches keep one party per member and Congress, because
+  `congress-legislators` records party per term.
 - **The last year is partial.** The 119th Congress covers 2025 only.
 - **Upstream drops.** The Stanford build dropped speeches without a matched
   speaker before this project received the data, and the number is not recorded.
