@@ -10,7 +10,7 @@
 > The missing-state problem below is settled by `docs/decisions.md` D25 and the
 > Senate fetch cap by the re-fetch (O8, updated). The text problems (D17) and
 > the chamber-blind party lookup (D16) are unchanged in the new file. The
-> notebook is now in the repo at `code/notebooks/02_govinfo_dataset.ipynb`.
+> notebook is now in the repo at `code/notebooks/data_collection/02_govinfo_dataset.ipynb`.
 
 Measured against the file, not the README. The README on `main`
 (`data/raw/govinfo/README.md`) is accurate about coverage and columns, but its

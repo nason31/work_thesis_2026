@@ -1,7 +1,7 @@
 """Build the processed govinfo side of the corpus from Konsti's JSONL.
 
 The raw file (``congress_speeches_2016_present.jsonl``) is produced by
-``code/notebooks/02_govinfo_dataset.ipynb`` (Konsti, run in Colab). Profiling
+``code/notebooks/data_collection/02_govinfo_dataset.ipynb`` (Konsti, run in Colab). Profiling
 it on 2026-09-27 found four upstream problems; see
 docs/notes/2026-09-27_govinfo_data_reality.md. The 2026-10-02 re-fetch fixed a
 fifth at the source -- only the first 100 granules of each day were fetched,
